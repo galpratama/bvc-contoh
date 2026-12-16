@@ -1,20 +1,15 @@
+import { Suspense } from "react";
 import { ArticleCard, FeaturedArticle } from "@/components/article-card";
 import { CategoryList } from "@/components/category-list";
 import { AuthorAvatar } from "@/components/author-card";
+import { HomeArticlesSkeleton } from "@/components/skeletons";
 import { getCategories, getPublishedArticles } from "@/lib/data";
 import { site } from "@/lib/site";
 
-export default async function HomePage() {
-  const [articles, categories] = await Promise.all([
-    getPublishedArticles(),
-    getCategories(),
-  ]);
-  // Belum ada kolom "featured" di schema, jadi artikel terbaru jadi unggulan.
-  const [featured, ...recent] = articles;
-
+export default function HomePage() {
   return (
     <>
-      {/* HERO: latar gradient halus selebar layar */}
+      {/* HERO: tanpa data, langsung tampil */}
       <section className="relative overflow-hidden border-b border-line bg-linear-to-br from-accent-soft via-paper to-[#fdf3e7]">
         <div
           aria-hidden="true"
@@ -46,29 +41,48 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-5">
-        {featured && (
-          <section aria-label="Featured article" className="mt-12 sm:mt-16">
-            <FeaturedArticle article={featured} />
-          </section>
-        )}
+      {/* Artikel & kategori dari Supabase, skeleton selama dimuat */}
+      <Suspense fallback={<HomeArticlesSkeleton />}>
+        <HomeArticles />
+      </Suspense>
+    </>
+  );
+}
 
-        {recent.length > 0 && (
-          <section className="mt-16" aria-labelledby="recent-heading">
-            <h2
-              id="recent-heading"
-              className="text-2xl font-bold tracking-tight"
-            >
-              Recent articles
-            </h2>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {recent.map((article) => (
-                <ArticleCard key={article.id} article={article} />
-              ))}
-            </div>
-          </section>
-        )}
+async function HomeArticles() {
+  const [articles, categories] = await Promise.all([
+    getPublishedArticles(),
+    getCategories(),
+  ]);
+  // Artikel terbit paling baru jadi unggulan, sisanya di grid.
+  const [featured, ...recent] = articles;
 
+  return (
+    <div className="mx-auto max-w-6xl px-5">
+      {featured ? (
+        <section aria-label="Featured article" className="mt-12 sm:mt-16">
+          <FeaturedArticle article={featured} />
+        </section>
+      ) : (
+        <p className="mt-12 rounded-xl border border-dashed border-line p-10 text-center font-serif text-lg text-muted sm:mt-16">
+          No articles published yet. The coffee is still brewing.
+        </p>
+      )}
+
+      {recent.length > 0 && (
+        <section className="mt-16" aria-labelledby="recent-heading">
+          <h2 id="recent-heading" className="text-2xl font-bold tracking-tight">
+            Recent articles
+          </h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {recent.map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {categories.length > 0 && (
         <section
           id="categories"
           className="mt-16 scroll-mt-28"
@@ -84,7 +98,7 @@ export default async function HomePage() {
             <CategoryList categories={categories} articles={articles} />
           </div>
         </section>
-      </div>
-    </>
+      )}
+    </div>
   );
 }

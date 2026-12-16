@@ -2,16 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/article-card";
-import {
-  getArticlesByCategory,
-  getCategories,
-  getCategoryBySlug,
-} from "@/lib/data";
-
-export async function generateStaticParams() {
-  const categories = await getCategories();
-  return categories.map((c) => ({ slug: c.slug }));
-}
+import { getArticlesByCategory, getCategoryBySlug } from "@/lib/data";
 
 export async function generateMetadata({
   params,

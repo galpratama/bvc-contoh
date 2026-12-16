@@ -6,17 +6,8 @@ import { CategoryBadge } from "@/components/article-meta";
 import { AuthorByline, AuthorCard } from "@/components/author-card";
 import { Markdown } from "@/components/markdown";
 import { ShareButtons } from "@/components/share-buttons";
-import {
-  getArticleBySlug,
-  getPublishedArticles,
-  getRelatedArticles,
-} from "@/lib/data";
+import { getArticleBySlug, getRelatedArticles } from "@/lib/data";
 import { formatShortDate, readingTime } from "@/lib/format";
-
-export async function generateStaticParams() {
-  const articles = await getPublishedArticles();
-  return articles.map((a) => ({ slug: a.slug }));
-}
 
 export async function generateMetadata({
   params,
