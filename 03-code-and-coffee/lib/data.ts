@@ -121,7 +121,10 @@ export async function getRelatedArticles(
  * Cari di judul dan ringkasan (tidak peka huruf besar/kecil).
  * Karakter yang punya arti khusus di filter PostgREST dibuang dulu.
  */
-export async function searchArticles(query: string): Promise<Article[]> {
+export async function searchArticles(
+  query: string,
+  limit?: number,
+): Promise<Article[]> {
   const q = query
     .replace(/[%_*,()\\"'.:]/g, " ")
     .replace(/\s+/g, " ")
@@ -130,9 +133,11 @@ export async function searchArticles(query: string): Promise<Article[]> {
   if (!q) return [];
 
   const supabase = await createClient();
-  const { data, error } = await publishedQuery(supabase).or(
+  let request = publishedQuery(supabase).or(
     `title.ilike."%${q}%",excerpt.ilike."%${q}%"`,
   );
+  if (limit) request = request.limit(limit);
+  const { data, error } = await request;
   if (error) fail("hasil pencarian", error);
   return data;
 }
