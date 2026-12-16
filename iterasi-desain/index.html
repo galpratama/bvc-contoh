@@ -12,13 +12,13 @@
   <link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --ink: #2b1a16;
-      --ink-soft: #5c4640;
-      --cream: #fbf6ef;
-      --sand: #f3e7d7;
-      --senja: #c8584a;
-      --senja-dark: #a8443a;
-      --amber: #f2a65a;
+      --ink: #1A1A1A;
+      --ink-soft: #4D4D4D;
+      --cream: #FFFBF5;
+      --sand: #FDF0E4;
+      --senja: #E85D04;
+      --senja-dark: #C24E03;
+      --amber: #FF9A4D;
       --radius: 18px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -53,7 +53,7 @@
     .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .hero::after {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(90deg, rgba(43,26,22,.78) 0%, rgba(43,26,22,.35) 55%, rgba(43,26,22,0) 100%);
+      background: linear-gradient(90deg, rgba(26,26,26,.78) 0%, rgba(26,26,26,.35) 55%, rgba(26,26,26,0) 100%);
     }
     .hero__content { position: relative; z-index: 1; max-width: 560px; padding: 6rem 0 4rem; }
     .eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: .8rem; font-weight: 600; color: var(--amber); }
@@ -81,11 +81,11 @@
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.75rem; }
     .card {
       background: #fff; border-radius: var(--radius); overflow: hidden;
-      box-shadow: 0 10px 30px -12px rgba(43,26,22,.22);
+      box-shadow: 0 10px 30px -12px rgba(26,26,26,.22);
       transition: transform .2s, box-shadow .2s;
       display: flex; flex-direction: column;
     }
-    .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px -14px rgba(43,26,22,.3); }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px -14px rgba(26,26,26,.3); }
     .card__art { aspect-ratio: 4 / 3; display: grid; place-items: center; }
     .card__art svg { width: 46%; height: auto; }
     .card__body { padding: 1.5rem 1.5rem 1.75rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
@@ -106,7 +106,7 @@
     .info__item a:hover { color: var(--senja); }
     .map {
       border-radius: var(--radius); overflow: hidden; min-height: 340px;
-      background: #fff; box-shadow: 0 10px 30px -12px rgba(43,26,22,.22);
+      background: #fff; box-shadow: 0 10px 30px -12px rgba(26,26,26,.22);
     }
     .map iframe { width: 100%; height: 100%; min-height: 340px; border: 0; display: block; }
 
@@ -115,7 +115,7 @@
 
     @media (max-width: 760px) {
       .nav ul { display: none; }
-      .hero::after { background: linear-gradient(180deg, rgba(43,26,22,.55), rgba(43,26,22,.8)); }
+      .hero::after { background: linear-gradient(180deg, rgba(26,26,26,.55), rgba(26,26,26,.8)); }
       .contact__grid { grid-template-columns: 1fr; }
       section { padding: 4rem 0; }
     }
