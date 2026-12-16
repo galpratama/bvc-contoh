@@ -28,13 +28,18 @@ export function Modal({ open, onClose, title, description, size = "md", children
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(e) => {
+        // Escape: tutup lewat state React.
         e.preventDefault();
         onClose();
+      }}
+      onClose={() => {
+        // Browser kadang menutup dialog langsung (misal Esc beruntun) tanpa event cancel.
+        if (open) onClose();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose(); // klik di luar panel
       }}
-      className={`m-auto w-[calc(100%-2rem)] rounded-2xl bg-white p-0 shadow-xl ${
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-xl ${
         size === "sm" ? "max-w-sm" : "max-w-lg"
       }`}
     >

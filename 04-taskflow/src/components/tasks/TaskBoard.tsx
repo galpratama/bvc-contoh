@@ -114,6 +114,23 @@ export function TaskBoard({ email }: { email: string }) {
     toast.success("Berhasil masuk. Selamat datang!");
   }, [searchParams, toast]);
 
+  // Pintasan keyboard: N = tugas baru (Escape menutup modal, ditangani <dialog>).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) {
+        return; // sedang mengetik
+      }
+      if (document.querySelector("dialog[open]")) return; // modal lain sedang terbuka
+      e.preventDefault();
+      setForm({ open: true, task: null });
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const reload = useCallback(() => {
     setRefreshing(true);
     setReloadKey((k) => k + 1);
