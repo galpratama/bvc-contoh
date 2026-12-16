@@ -447,6 +447,10 @@
     .jam th { font-weight: 600; color: var(--teks-lembut); }
     .jam td { text-align: right; font-weight: 700; color: var(--kopi); }
     .aksi { display: flex; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 719px) {
+      .aksi { flex-direction: column; }
+      .aksi .tombol { width: 100%; }
+    }
 
     /* Footer */
     .footer {
