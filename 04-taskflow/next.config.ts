@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents / partialPrefetching sengaja tidak diaktifkan:
+  // belum didukung penuh oleh @opennextjs/cloudflare (konten dinamis tidak ikut
+  // dirender server di runtime Workers). Data aplikasi ini selalu dinamis, jadi
+  // tidak ada yang hilang.
   turbopack: {
     rules: {
       "*.css": {

@@ -1,0 +1,17 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "taskflow",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-12-10",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": true
+	}
+	// Tidak ada R2/KV/Images: aplikasi ini tidak memakai ISR/revalidasi maupun next/image.
+	// Halaman prerender dilayani dari static assets (lihat open-next.config.ts).
+	// NEXT_PUBLIC_SUPABASE_* dibaca saat build, bukan dari "vars" di sini. Lihat README.
+}
