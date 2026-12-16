@@ -38,7 +38,7 @@ export function TaskItem({ task, busy, onToggle, onEdit, onDelete }: Props) {
 
   return (
     <li
-      className={`group flex gap-3 rounded-xl border bg-white p-4 shadow-sm transition ${
+      className={`animate-item-in group flex gap-3 rounded-xl border bg-white p-4 shadow-sm transition ${
         overdue ? "border-red-200" : "border-slate-200"
       } ${busy ? "opacity-60" : ""}`}
     >
@@ -66,45 +66,48 @@ export function TaskItem({ task, busy, onToggle, onEdit, onDelete }: Props) {
         )}
       </button>
 
-      <div className="min-w-0 flex-1">
-        <p
-          className={`font-medium break-words ${
-            task.is_done ? "text-slate-400 line-through" : "text-slate-900"
-          }`}
-        >
-          {task.title}
-        </p>
-        {task.description && (
-          <p className="mt-1 line-clamp-2 text-sm break-words whitespace-pre-line text-slate-500">
-            {task.description}
+      {/* HP: tombol di bawah konten. Layar lebar (sm+): tombol di kanan. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <p
+            className={`font-medium break-words ${
+              task.is_done ? "text-slate-400 line-through" : "text-slate-900"
+            }`}
+          >
+            {task.title}
           </p>
-        )}
-
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-          <span className={`rounded-md px-1.5 py-0.5 font-medium ring-1 ${PRIORITY_BADGE[task.priority]}`}>
-            {PRIORITY_LABEL[task.priority]}
-          </span>
-          {task.category && (
-            <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700 ring-1 ring-indigo-100">
-              {task.category}
-            </span>
+          {task.description && (
+            <p className="mt-1 line-clamp-2 text-sm break-words whitespace-pre-line text-slate-500">
+              {task.description}
+            </p>
           )}
-          {task.due_date && <DueDate date={task.due_date} done={task.is_done} />}
-        </div>
-      </div>
 
-      <div className="flex shrink-0 items-start gap-1">
-        <button type="button" onClick={() => onEdit(task)} disabled={busy} className={button.ghost}>
-          Ubah
-        </button>
-        <button
-          type="button"
-          onClick={() => onDelete(task)}
-          disabled={busy}
-          className={`${button.ghost} hover:bg-red-50 hover:text-red-700`}
-        >
-          Hapus
-        </button>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span className={`rounded-md px-1.5 py-0.5 font-medium ring-1 ${PRIORITY_BADGE[task.priority]}`}>
+              {PRIORITY_LABEL[task.priority]}
+            </span>
+            {task.category && (
+              <span className="max-w-full truncate rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700 ring-1 ring-indigo-100">
+                {task.category}
+              </span>
+            )}
+            {task.due_date && <DueDate date={task.due_date} done={task.is_done} />}
+          </div>
+        </div>
+
+        <div className="-ml-2 flex gap-1 sm:ml-0 sm:shrink-0 sm:items-start">
+          <button type="button" onClick={() => onEdit(task)} disabled={busy} className={button.ghost}>
+            Ubah
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(task)}
+            disabled={busy}
+            className={`${button.ghost} hover:bg-red-50 hover:text-red-700`}
+          >
+            Hapus
+          </button>
+        </div>
       </div>
     </li>
   );
