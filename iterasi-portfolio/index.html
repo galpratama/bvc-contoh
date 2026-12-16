@@ -3,135 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nama Kamu — Web Developer</title>
-  <meta name="description" content="Portfolio web developer: membangun website yang cepat, rapi, dan mudah digunakan." />
+  <title>Dimas Arya — Freelance Web Developer</title>
+  <meta name="description" content="Dimas Arya, freelance web developer. Turning Coffee into Code." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="nav">
-    <div class="container nav-inner">
-      <a href="#top" class="logo">nama<span>.</span>dev</a>
-      <button class="nav-toggle" aria-label="Buka menu" aria-expanded="false">
+  <!-- NAV -->
+  <header class="nav" id="nav">
+    <div class="container nav__inner">
+      <a href="#top" class="nav__logo">dimas<span>.</span></a>
+      <button class="nav__toggle" id="navToggle" aria-label="Buka menu" aria-expanded="false">
         <span></span><span></span>
       </button>
-      <nav class="nav-links">
+      <nav class="nav__links" id="navLinks">
         <a href="#about">About</a>
         <a href="#projects">Projects</a>
-        <a href="#contact">Contact</a>
+        <a href="#contact" class="btn btn--small">Let's Talk</a>
       </nav>
     </div>
   </header>
 
   <main id="top">
     <!-- HERO -->
-    <section class="hero container">
-      <p class="mono eyebrow">// web developer</p>
-      <h1>
-        Saya membangun website<br />
-        yang <em>cepat</em>, <em>rapi</em>,<br />
-        dan mudah digunakan.
-      </h1>
-      <p class="hero-sub">
-        Halo, saya <strong>Nama Kamu</strong>. Saya web developer yang fokus
-        di frontend modern dan performa web.
-      </p>
-      <div class="hero-cta">
-        <a href="#projects" class="btn btn-solid">Lihat Projects</a>
-        <a href="#contact" class="btn btn-outline">Hubungi Saya</a>
+    <section class="hero">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <p class="eyebrow reveal">
+            <span class="status-dot"></span> Tersedia untuk proyek baru
+          </p>
+          <h1 class="hero__title reveal" style="--d: 1">
+            Dimas<br /><span class="accent">Arya</span>
+          </h1>
+          <p class="hero__tagline reveal" style="--d: 2">Turning Coffee into Code ☕</p>
+          <p class="hero__desc reveal" style="--d: 3">
+            Freelance web developer yang membantu bisnis dan startup membangun website
+            cepat, rapi, dan enak dipakai.
+          </p>
+          <div class="hero__cta reveal" style="--d: 4">
+            <a href="#contact" class="btn">
+              Let's Talk
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a href="#projects" class="btn btn--ghost">Lihat Karya</a>
+          </div>
+        </div>
+
+        <div class="hero__photo reveal" style="--d: 2">
+          <div class="photo-frame">
+            <!-- Ganti div ini dengan <img src="foto-kamu.jpg" alt="Dimas Arya"> -->
+            <div class="photo-placeholder" role="img" aria-label="Foto Dimas Arya">
+              <span>DA</span>
+            </div>
+          </div>
+          <div class="floating-badge floating-badge--1">⚡ 5+ tahun ngoding</div>
+          <div class="floating-badge floating-badge--2">🚀 40+ proyek selesai</div>
+        </div>
       </div>
-      <div class="scroll-hint mono">scroll ↓</div>
     </section>
 
     <!-- ABOUT -->
-    <section id="about" class="section">
-      <div class="container grid-2">
-        <div>
-          <p class="mono section-num">01</p>
-          <h2>About</h2>
+    <section class="section" id="about">
+      <div class="container about">
+        <div class="section__head reveal">
+          <p class="section__label">01 — About</p>
+          <h2 class="section__title">Halo, saya Dimas 👋</h2>
         </div>
-        <div class="about-body reveal">
-          <p>
-            Saya sudah lebih dari 4 tahun membangun website dan aplikasi web,
-            dari landing page sampai dashboard yang kompleks. Saya suka kode
-            yang bersih, desain yang sederhana, dan detail kecil yang membuat
-            pengalaman pengguna terasa enak.
+        <div class="about__body">
+          <p class="reveal">
+            Saya mulai ngoding sejak kuliah, berawal dari bikin website untuk organisasi
+            kampus. Sejak itu saya jatuh cinta dengan proses mengubah ide jadi produk yang
+            bisa dipakai banyak orang. Lima tahun terakhir saya bekerja sebagai freelance
+            web developer untuk klien dari Indonesia sampai luar negeri.
           </p>
-          <p>
-            Saat ini saya terbuka untuk proyek freelance maupun posisi
-            full-time.
+          <p class="reveal" style="--d: 1">
+            Fokus saya ada di aplikasi web modern yang cepat, gampang di-maintain, dan
+            nyaman dipakai di semua perangkat. Saya suka kerja yang komunikasinya jelas:
+            update rutin, timeline realistis, dan tanpa jargon yang bikin bingung.
+            Di luar kerjaan, biasanya saya sedang mencoba biji kopi baru.
           </p>
-          <div class="stats">
-            <div><span class="stat-num">4+</span><span class="mono">tahun pengalaman</span></div>
-            <div><span class="stat-num">30+</span><span class="mono">proyek selesai</span></div>
-            <div><span class="stat-num">20+</span><span class="mono">klien</span></div>
-          </div>
-          <h3 class="mono skills-title">Tech stack</h3>
-          <ul class="skills">
-            <li>HTML</li><li>CSS</li><li>JavaScript</li><li>TypeScript</li>
-            <li>React</li><li>Next.js</li><li>Node.js</li><li>Tailwind CSS</li>
-            <li>PostgreSQL</li><li>Git</li>
+          <ul class="skills reveal" style="--d: 2" aria-label="Keahlian">
+            <li class="badge"><span class="badge__dot" style="--c:#61DAFB"></span>React</li>
+            <li class="badge"><span class="badge__dot" style="--c:#ffffff"></span>Next.js</li>
+            <li class="badge"><span class="badge__dot" style="--c:#68A063"></span>Node.js</li>
           </ul>
         </div>
       </div>
     </section>
 
     <!-- PROJECTS -->
-    <section id="projects" class="section section-dark">
+    <section class="section" id="projects">
       <div class="container">
-        <div class="section-head">
-          <p class="mono section-num">02</p>
-          <h2>Projects</h2>
+        <div class="section__head reveal">
+          <p class="section__label">02 — Projects</p>
+          <h2 class="section__title">Karya pilihan</h2>
         </div>
+
         <div class="projects">
-          <article class="project reveal">
-            <div class="project-thumb"><span class="mono">01</span></div>
-            <div class="project-info">
-              <h3>Toko Online Batik</h3>
-              <p>E-commerce dengan katalog produk, keranjang, dan checkout yang cepat di mobile.</p>
-              <ul class="tags mono"><li>Next.js</li><li>Tailwind</li><li>PostgreSQL</li></ul>
-              <div class="project-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
-                <a href="#" target="_blank" rel="noopener">GitHub ↗</a>
-              </div>
+          <article class="card reveal">
+            <div class="card__media card__media--1">
+              <div class="mock"><i></i><i></i><i></i></div>
+              <span class="card__emoji">🛒</span>
+            </div>
+            <div class="card__body">
+              <h3 class="card__title">Kopiku Store</h3>
+              <p class="card__desc">E-commerce untuk roastery lokal, lengkap dengan checkout dan dashboard admin.</p>
+              <ul class="card__tags">
+                <li>Next.js</li><li>Stripe</li><li>PostgreSQL</li>
+              </ul>
+              <a href="#" class="card__link">Lihat proyek <span aria-hidden="true">↗</span></a>
             </div>
           </article>
-          <article class="project reveal">
-            <div class="project-thumb"><span class="mono">02</span></div>
-            <div class="project-info">
-              <h3>Dashboard Keuangan</h3>
-              <p>Dashboard untuk memantau pemasukan dan pengeluaran, lengkap dengan grafik dan laporan.</p>
-              <ul class="tags mono"><li>React</li><li>TypeScript</li><li>Node.js</li></ul>
-              <div class="project-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
-                <a href="#" target="_blank" rel="noopener">GitHub ↗</a>
-              </div>
+
+          <article class="card reveal" style="--d: 1">
+            <div class="card__media card__media--2">
+              <div class="mock"><i></i><i></i><i></i></div>
+              <span class="card__emoji">📊</span>
+            </div>
+            <div class="card__body">
+              <h3 class="card__title">FinTrack Dashboard</h3>
+              <p class="card__desc">Dashboard keuangan real-time untuk UMKM dengan grafik interaktif.</p>
+              <ul class="card__tags">
+                <li>React</li><li>Node.js</li><li>Chart.js</li>
+              </ul>
+              <a href="#" class="card__link">Lihat proyek <span aria-hidden="true">↗</span></a>
             </div>
           </article>
-          <article class="project reveal">
-            <div class="project-thumb"><span class="mono">03</span></div>
-            <div class="project-info">
-              <h3>Company Profile Startup</h3>
-              <p>Website company profile dengan animasi halus dan skor Lighthouse 100.</p>
-              <ul class="tags mono"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
-              <div class="project-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
-                <a href="#" target="_blank" rel="noopener">GitHub ↗</a>
-              </div>
+
+          <article class="card reveal" style="--d: 2">
+            <div class="card__media card__media--3">
+              <div class="mock"><i></i><i></i><i></i></div>
+              <span class="card__emoji">🗓️</span>
             </div>
-          </article>
-          <article class="project reveal">
-            <div class="project-thumb"><span class="mono">04</span></div>
-            <div class="project-info">
-              <h3>Aplikasi Booking Kelas</h3>
-              <p>Sistem booking kelas online dengan jadwal, pembayaran, dan notifikasi email.</p>
-              <ul class="tags mono"><li>Next.js</li><li>Prisma</li><li>Stripe</li></ul>
-              <div class="project-links">
-                <a href="#" target="_blank" rel="noopener">Live ↗</a>
-                <a href="#" target="_blank" rel="noopener">GitHub ↗</a>
-              </div>
+            <div class="card__body">
+              <h3 class="card__title">BookIn Klinik</h3>
+              <p class="card__desc">Sistem booking jadwal untuk klinik, dengan notifikasi WhatsApp otomatis.</p>
+              <ul class="card__tags">
+                <li>Next.js</li><li>Express</li><li>MongoDB</li>
+              </ul>
+              <a href="#" class="card__link">Lihat proyek <span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </div>
@@ -139,44 +152,47 @@
     </section>
 
     <!-- CONTACT -->
-    <section id="contact" class="section">
-      <div class="container grid-2">
-        <div>
-          <p class="mono section-num">03</p>
-          <h2>Contact</h2>
-          <p class="contact-lead">
-            Punya proyek atau ingin ngobrol? Kirim pesan, saya biasanya
-            membalas dalam 1×24 jam.
+    <section class="section" id="contact">
+      <div class="container contact">
+        <div class="contact__intro reveal">
+          <p class="section__label">03 — Contact</p>
+          <h2 class="section__title">Punya ide? Yuk ngobrol.</h2>
+          <p class="contact__text">
+            Ceritakan proyek kamu. Saya biasanya membalas dalam 1×24 jam, biasanya sambil ngopi.
           </p>
-          <ul class="contact-links mono">
-            <li><a href="mailto:email@kamu.com">email@kamu.com</a></li>
-            <li><a href="https://github.com/" target="_blank" rel="noopener">GitHub ↗</a></li>
-            <li><a href="https://linkedin.com/" target="_blank" rel="noopener">LinkedIn ↗</a></li>
-          </ul>
         </div>
-        <form class="contact-form reveal" id="contact-form">
-          <label>
-            <span class="mono">Nama</span>
-            <input type="text" name="name" required placeholder="Nama kamu" />
-          </label>
-          <label>
-            <span class="mono">Email</span>
-            <input type="email" name="email" required placeholder="kamu@email.com" />
-          </label>
-          <label>
-            <span class="mono">Pesan</span>
-            <textarea name="message" rows="5" required placeholder="Ceritakan proyekmu..."></textarea>
-          </label>
-          <button type="submit" class="btn btn-solid">Kirim Pesan</button>
+
+        <form class="form reveal" id="contactForm" style="--d: 1" novalidate>
+          <div class="field">
+            <label for="name">Nama</label>
+            <input id="name" name="name" type="text" placeholder="Nama kamu" required autocomplete="name" />
+            <small class="field__error"></small>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" placeholder="kamu@email.com" required autocomplete="email" />
+            <small class="field__error"></small>
+          </div>
+          <div class="field">
+            <label for="message">Pesan</label>
+            <textarea id="message" name="message" rows="5" placeholder="Ceritakan sedikit tentang proyek kamu..." required></textarea>
+            <small class="field__error"></small>
+          </div>
+          <button type="submit" class="btn btn--full">Kirim Pesan</button>
+          <p class="form__success" id="formSuccess" role="status" aria-live="polite"></p>
         </form>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner mono">
-      <span>© <span id="year"></span> Nama Kamu</span>
-      <a href="#top">Kembali ke atas ↑</a>
+    <div class="container footer__inner">
+      <p>© <span id="year"></span> Dimas Arya. Dibuat dengan ☕ dan &lt;/&gt;.</p>
+      <div class="footer__links">
+        <a href="#">GitHub</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">Instagram</a>
+      </div>
     </div>
   </footer>
 
