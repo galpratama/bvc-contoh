@@ -291,6 +291,8 @@
     .menu-item .desk { font-size: 0.92rem; color: var(--teks-lembut); margin: 0 0 6px; line-height: 1.45; }
     .menu-item .harga { font-weight: 700; color: var(--kopi-muda); }
     .menu-lengkap { text-align: center; margin-top: 40px; }
+    .menu-status { text-align: center; color: var(--teks-lembut); margin: 0; }
+    .menu-status[hidden] { display: none; }
 
     /* Tentang */
     .tentang { background: var(--putih); }
@@ -562,64 +564,11 @@
         <h2>Yang kami sajikan</h2>
         <p class="pengantar">Kopi dari biji pilihan Nusantara dan camilan hangat untuk menemani sore.</p>
 
-        <!-- Gambar placeholder: ganti tiap div.menu-gambar dengan
-             <img class="menu-gambar" src="..." alt="Nama menu"> saat foto asli sudah ada -->
-        <ul class="menu-grid">
-          <li class="menu-item">
-            <div class="menu-gambar kopi" aria-hidden="true"></div>
-            <div class="menu-teks">
-              <span class="kategori">Kopi</span>
-              <h3>Kopi Susu Senja</h3>
-              <p class="desk">Racikan khas dengan gula aren dan susu segar</p>
-              <span class="harga">Rp 25.000</span>
-            </div>
-          </li>
-          <li class="menu-item">
-            <div class="menu-gambar kopi" aria-hidden="true"></div>
-            <div class="menu-teks">
-              <span class="kategori">Kopi</span>
-              <h3>Espresso Single Origin</h3>
-              <p class="desk">Biji Toraja dengan rasa cokelat dan rempah</p>
-              <span class="harga">Rp 28.000</span>
-            </div>
-          </li>
-          <li class="menu-item">
-            <div class="menu-gambar kopi" aria-hidden="true"></div>
-            <div class="menu-teks">
-              <span class="kategori">Kopi</span>
-              <h3>Cold Brew 12 Jam</h3>
-              <p class="desk">Lembut dan segar, diseduh 12 jam</p>
-              <span class="harga">Rp 32.000</span>
-            </div>
-          </li>
-          <li class="menu-item">
-            <div class="menu-gambar makanan" aria-hidden="true"></div>
-            <div class="menu-teks">
-              <span class="kategori">Makanan</span>
-              <h3>Pisang Goreng Keju</h3>
-              <p class="desk">Pisang raja dengan keju leleh</p>
-              <span class="harga">Rp 18.000</span>
-            </div>
-          </li>
-          <li class="menu-item">
-            <div class="menu-gambar makanan" aria-hidden="true"></div>
-            <div class="menu-teks">
-              <span class="kategori">Makanan</span>
-              <h3>Roti Bakar Kaya</h3>
-              <p class="desk">Roti buatan sendiri dengan selai kaya</p>
-              <span class="harga">Rp 22.000</span>
-            </div>
-          </li>
-          <li class="menu-item">
-            <div class="menu-gambar makanan" aria-hidden="true"></div>
-            <div class="menu-teks">
-              <span class="kategori">Makanan</span>
-              <h3>Nasi Goreng Kampung</h3>
-              <p class="desk">Bumbu tradisional dan telur ceplok</p>
-              <span class="harga">Rp 35.000</span>
-            </div>
-          </li>
-        </ul>
+        <!-- Data menu ada di data/menu.json dan disusun oleh script di bagian bawah.
+             Gambar masih placeholder (div.menu-gambar); saat foto asli sudah ada,
+             tambahkan field foto di JSON lalu render <img class="menu-gambar" src="..." alt="Nama menu"> -->
+        <ul class="menu-grid" id="daftar-menu"></ul>
+        <noscript><p class="menu-status">Aktifkan JavaScript untuk melihat menu, atau tanya menu kami lewat WhatsApp 0812-0000-0000.</p></noscript>
 
         <div class="menu-lengkap">
           <!-- Belum ada halaman menu lengkap: ganti href saat sudah tersedia (misalnya menu.pdf) -->
@@ -876,6 +825,39 @@
       document.addEventListener('click', function (e) {
         if (nav.classList.contains('terbuka') && !e.target.closest('.header')) aturMenu(false);
       });
+
+      // Menu: ambil data dari data/menu.json lalu susun kartunya
+      var daftarMenu = document.getElementById('daftar-menu');
+      function buatEl(tag, kelas, teks) {
+        var el = document.createElement(tag);
+        if (kelas) el.className = kelas;
+        if (teks !== undefined) el.textContent = teks;
+        return el;
+      }
+      function formatRupiah(angka) {
+        return 'Rp ' + Number(angka).toLocaleString('id-ID');
+      }
+      fetch('data/menus.json')
+        .then(function (res) {
+          return res.ok ? res.json() : {};
+        })
+        .then(function (data) {
+          var kartu = data.menu.map(function (item) {
+            var li = buatEl('li', 'menu-item');
+            var jenis = String(item.kategori).toLowerCase() === 'kopi' ? 'kopi' : 'makanan';
+            var gambar = buatEl('div', 'menu-gambar ' + jenis);
+            gambar.setAttribute('aria-hidden', 'true');
+            var teks = buatEl('div', 'menu-teks');
+            teks.appendChild(buatEl('span', 'kategori', item.kategori));
+            teks.appendChild(buatEl('h3', '', item.nama));
+            teks.appendChild(buatEl('p', 'desk', item.deskripsi));
+            teks.appendChild(buatEl('span', 'harga', formatRupiah(item.harga)));
+            li.appendChild(gambar);
+            li.appendChild(teks);
+            return li;
+          });
+          kartu.forEach(function (li) { daftarMenu.appendChild(li); });
+        });
 
       // Section muncul pelan saat di-scroll
       var targetMuncul = document.querySelectorAll('main section:not(.hero) > .wadah');
