@@ -6,7 +6,7 @@ Landing page satu halaman (Next.js 16 + Tailwind CSS 4). Spesifikasi lengkap ada
 
 ```bash
 npm install
-cp .env.example .env.local   # isi RESEND_API_KEY dan CONTACT_FROM_EMAIL
+cp .env.example .env.local   # isi FORMSPREE_ENDPOINT
 npm run dev
 ```
 
@@ -22,9 +22,12 @@ grep -rn "\[ISI" src
 
 ## Form kontak
 
-Server Action `src/app/actions.ts` mengirim email lewat Resend (tanpa database). Sebelum publish:
+Form mengirim ke route `src/app/api/contact/route.ts`. Route itu memvalidasi isian
+(`src/lib/contact.ts`) lalu meneruskannya ke Formspree. Tidak perlu database.
 
-1. Verifikasi domain di Resend dan pakai alamat domain itu sebagai `CONTACT_FROM_EMAIL`
-   (`onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend).
-2. Isi `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` di Vercel > Settings > Environment Variables.
-3. Kirim pesan uji dari URL produksi dan pastikan email masuk.
+1. Buat form di [formspree.io](https://formspree.io), salin endpoint-nya (`https://formspree.io/f/xxxxxxx`).
+2. Isi `FORMSPREE_ENDPOINT` di `.env.local` (lokal, tidak ikut commit) dan di
+   Vercel > Settings > Environment Variables (produksi).
+3. Kirim pesan uji. Pesan pertama ke form Formspree baru biasanya meminta konfirmasi
+   lewat email pemilik akun; setelah dikonfirmasi, pesan berikutnya langsung diteruskan.
+4. Sebelum publish, ulangi uji dari URL produksi dan pastikan pesan masuk.
