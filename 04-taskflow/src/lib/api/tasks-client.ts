@@ -7,6 +7,7 @@ export type TaskFilters = {
   q: string;
   status: TaskStatus;
   priority: TaskPriority | "";
+  category: string;
 };
 
 export type TaskCounts = { active: number; done: number };
@@ -72,6 +73,7 @@ export function listTasks(filters: TaskFilters, signal?: AbortSignal) {
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.priority) params.set("priority", filters.priority);
+  if (filters.category) params.set("category", filters.category);
   const qs = params.toString();
 
   return request<{ tasks: Task[]; counts: TaskCounts }>(`/api/tasks${qs ? `?${qs}` : ""}`, {
