@@ -15,17 +15,66 @@ dialog::backdrop {
   backdrop-filter: blur(2px);
 }
 
-@keyframes toast-in {
+/* ---------- Animasi (hanya kalau user tidak meminta gerak dikurangi) ---------- */
+
+@keyframes modal-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
-.animate-toast-in {
-  animation: toast-in 160ms ease-out;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: modal-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  dialog[open]::backdrop {
+    animation: fade-in 200ms ease-out;
+  }
+
+  .animate-item-in {
+    animation: rise-in 220ms ease-out both;
+  }
+
+  .animate-toast-in {
+    animation: rise-in 160ms ease-out;
+  }
+}
+
+/* Gerak dikurangi: matikan animasi & transisi, termasuk skeleton animate-pulse. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -99,7 +99,7 @@ export function TaskList({
   if (tasks.length === 0) {
     return hasFilters ? (
       <EmptyState
-        title="Tidak ada tugas yang cocok"
+        title="Tidak ada tugas yang cocok dengan filter"
         description="Coba ubah kata kunci pencarian atau filter."
         action={
           <button type="button" onClick={onResetFilters} className={button.secondary}>
@@ -109,8 +109,8 @@ export function TaskList({
       />
     ) : (
       <EmptyState
-        title="Belum ada tugas"
-        description="Tambahkan tugas pertamamu untuk mulai."
+        title="Belum ada tugas. Tambah yang pertama!"
+        description="Tekan N atau tombol di bawah untuk membuat tugas."
         action={
           <button type="button" onClick={onAdd} className={button.primary}>
             Tambah Tugas

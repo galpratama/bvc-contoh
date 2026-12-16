@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { TaskBoard } from "@/components/tasks/TaskBoard";
 import { TaskListSkeleton } from "@/components/tasks/TaskList";
 import { createClient } from "@/lib/supabase/server";
-
-export const metadata: Metadata = { title: "Tugas saya · TaskFlow" };
 
 export default function TasksPage() {
   return (

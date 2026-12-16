@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginNotice } from "@/components/auth/LoginNotice";
-
-export const metadata: Metadata = { title: "Masuk · TaskFlow" };
 
 // Tidak ada pendaftaran publik: akun dibuat oleh admin.
 export default function LoginPage() {

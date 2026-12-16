@@ -48,11 +48,23 @@ export function TasksHeader({ email, counts, onAdd }: Props) {
             )}
           </p>
         </div>
-        <button type="button" onClick={onAdd} className={button.primary}>
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-keyshortcuts="n"
+          title="Tambah tugas (N)"
+          className={button.primary}
+        >
           <span aria-hidden className="text-lg leading-none">
             +
           </span>
           Tambah Tugas
+          <kbd
+            aria-hidden
+            className="ml-1 hidden rounded border border-indigo-400/60 px-1.5 font-sans text-[11px] leading-4 text-indigo-100 sm:inline"
+          >
+            N
+          </kbd>
         </button>
       </div>
     </header>

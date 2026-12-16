@@ -13,7 +13,7 @@ type Props = {
 
 export function ConfirmDeleteDialog({ task, pending, onCancel, onConfirm }: Props) {
   return (
-    <Modal open={task !== null} onClose={pending ? () => {} : onCancel} title="Hapus tugas?" size="sm">
+    <Modal open={task !== null} onClose={onCancel} title="Hapus tugas?" size="sm">
       <p className="text-sm text-slate-600">
         Tugas <span className="font-medium text-slate-900">“{task?.title}”</span> akan dihapus permanen
         dan tidak bisa dikembalikan.
