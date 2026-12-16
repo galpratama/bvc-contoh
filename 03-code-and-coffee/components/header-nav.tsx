@@ -1,9 +1,9 @@
 "use client";
 
-import Form from "next/form";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { CloseIcon, SearchIcon } from "./icons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HeaderSearch } from "./header-search";
+import { SearchIcon } from "./icons";
 
 const nav = [
   { href: "/", label: "Home" },
@@ -11,27 +11,20 @@ const nav = [
   { href: "/about", label: "About" },
 ];
 
-const iconButton =
-  "rounded-full p-2 text-muted transition-colors hover:bg-accent-soft hover:text-accent-ink";
-
 /**
- * Link navigasi + tombol search. Tombol search membuka kolom input yang
- * menutupi header; submit membawa ke /search?q=...
+ * Link navigasi + tombol search. Tombol search membuka kolom pencarian
+ * realtime yang menutupi header (lihat HeaderSearch).
  * Dipakai di dalam kontainer header yang `relative` dan `flex-wrap`.
  */
 export function HeaderNav() {
   const [open, setOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    } else if (wasOpen.current) {
-      // Kembalikan fokus ke tombol search setelah ditutup
-      buttonRef.current?.focus();
-    }
+    // Kembalikan fokus ke tombol search setelah pencarian ditutup
+    if (!open && wasOpen.current) buttonRef.current?.focus();
     wasOpen.current = open;
   }, [open]);
 
@@ -59,46 +52,12 @@ export function HeaderNav() {
         onClick={() => setOpen(true)}
         aria-label="Open search"
         aria-expanded={open}
-        className={iconButton}
+        className="rounded-full p-2 text-muted transition-colors hover:bg-accent-soft hover:text-accent-ink"
       >
         <SearchIcon />
       </button>
 
-      {open && (
-        <Form
-          action="/search"
-          role="search"
-          onSubmit={() => setOpen(false)}
-          className="absolute inset-0 z-10 flex items-center gap-2 bg-paper px-5"
-        >
-          <label htmlFor="header-search" className="sr-only">
-            Search articles
-          </label>
-          <div className="relative mx-auto w-full max-w-xl">
-            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">
-              <SearchIcon className="h-4 w-4" />
-            </span>
-            <input
-              ref={inputRef}
-              id="header-search"
-              name="q"
-              type="search"
-              required
-              placeholder="Search articles..."
-              onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-              className="w-full rounded-full border border-line bg-card py-2.5 pr-4 pl-10 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close search"
-            className={iconButton}
-          >
-            <CloseIcon />
-          </button>
-        </Form>
-      )}
+      {open && <HeaderSearch onClose={close} />}
     </>
   );
 }

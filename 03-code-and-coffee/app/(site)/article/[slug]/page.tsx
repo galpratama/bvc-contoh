@@ -6,6 +6,7 @@ import { CategoryBadge } from "@/components/article-meta";
 import { AuthorByline, AuthorCard } from "@/components/author-card";
 import { Markdown } from "@/components/markdown";
 import { ShareButtons } from "@/components/share-buttons";
+import { ViewTracker } from "@/components/view-tracker";
 import { getArticleBySlug, getRelatedArticles } from "@/lib/data";
 import { formatShortDate, readingTime } from "@/lib/format";
 
@@ -72,6 +73,7 @@ export default async function ArticlePage({
 
         <div className="mt-10">
           <Markdown content={article.content} />
+          <ViewTracker articleId={article.id} />
         </div>
 
         <footer className="mt-14 space-y-10">
