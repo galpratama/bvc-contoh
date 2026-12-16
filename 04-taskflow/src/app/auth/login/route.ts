@@ -23,5 +23,5 @@ export async function POST(request: NextRequest) {
     return redirectTo("/login?error=invalid");
   }
 
-  return redirectTo("/tasks");
+  return redirectTo("/tasks?welcome=1");
 }
