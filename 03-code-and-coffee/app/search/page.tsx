@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArticleCard } from "@/components/article-card";
 import { SearchIcon } from "@/components/icons";
+import { ArticleGridSkeleton, LoadingLabel } from "@/components/skeletons";
 import { searchArticles } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -14,8 +15,18 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
     <div className="mx-auto max-w-3xl px-5 pt-12 sm:pt-16">
       <h1 className="text-4xl font-bold tracking-tight">Search</h1>
       <p className="mt-2 text-muted">Search articles by title and summary.</p>
-      {/* searchParams adalah data runtime, jadi dibungkus Suspense */}
-      <Suspense fallback={<SearchForm query="" />}>
+      {/* Hasil dari Supabase, skeleton selama dimuat */}
+      <Suspense
+        fallback={
+          <>
+            <SearchForm query="" />
+            <div className="mt-10">
+              <LoadingLabel text="Searching…" />
+              <ArticleGridSkeleton count={2} className="" />
+            </div>
+          </>
+        }
+      >
         <SearchContent searchParams={searchParams} />
       </Suspense>
     </div>

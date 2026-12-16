@@ -1,21 +1,7 @@
-// Mengikuti kolom tabel di supabase/schema.sql
-export type Article = {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt: string | null;
-  content: string;
-  cover_image: string | null;
-  category: string | null; // nama kategori, mis. "Tutorial"
-  tags: string[] | null;
-  published: boolean;
-  published_at: string | null; // ISO timestamp
-  view_count: number;
-};
+import type { Database } from "./database.types";
 
-export type Category = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-};
+/** Satu baris tabel `articles` (lihat supabase/schema.sql). */
+export type Article = Database["public"]["Tables"]["articles"]["Row"];
+
+/** Satu baris tabel `categories` (lihat supabase/schema.sql). */
+export type Category = Database["public"]["Tables"]["categories"]["Row"];
