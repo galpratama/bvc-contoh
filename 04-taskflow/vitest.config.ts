@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
-// URL + publishable key dari .env.local, SUPABASE_SECRET_KEY dari .env.test.local.
-// Secret key hanya dimuat di proses tes, tidak pernah oleh aplikasi Next.js.
-for (const file of [".env.local", ".env.test.local"]) {
+// URL + publishable key dari .env.local, SUPABASE_SECRET_KEY dari .secrets.test.local.
+//
+// Secret key SENGAJA tidak disimpan di file .env*: OpenNext menanam semua file .env*
+// (termasuk .env.test.local) ke bundle Worker. .secrets.test.local hanya dibaca di sini.
+for (const file of [".env.local", ".secrets.test.local"]) {
   if (existsSync(file)) process.loadEnvFile(file);
 }
 

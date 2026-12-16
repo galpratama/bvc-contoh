@@ -33,9 +33,16 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+# secret khusus tes (SUPABASE_SECRET_KEY), jangan di-commit
+.secrets*
 
 # vercel
 .vercel
+
+# cloudflare / opennext
+/.open-next/
+/.wrangler/
+.dev.vars*
 
 # typescript
 *.tsbuildinfo
