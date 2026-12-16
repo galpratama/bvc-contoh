@@ -3,11 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kopi Senja — Seduh pelan, nikmati senja</title>
-  <meta name="description" content="Kopi Senja, kedai kopi di Bandung. Lihat menu dan harga, lalu reservasi meja lewat WhatsApp.">
+  <title>Kopi Senja - Kedai Kopi Bandung</title>
+  <meta name="description" content="Kopi Senja, kedai kopi di Jl. Senja No. 12 Bandung sejak 2020. Kopi Nusantara dari Aceh sampai Papua, camilan hangat, dan reservasi meja mudah lewat WhatsApp.">
+  <meta name="theme-color" content="#4a2f23">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Kopi Senja - Kedai Kopi Bandung">
+  <meta property="og:description" content="Kopi Nusantara dan camilan hangat di Bandung. Lihat menu dan reservasi meja lewat WhatsApp.">
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
   <style>
     :root {
       --kopi: #4a2f23;
@@ -27,31 +33,30 @@
 
     *, *::before, *::after { box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-    }
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 
     body {
       margin: 0;
       font-family: var(--font-teks);
       font-size: 17px;
-      line-height: 1.6;
+      line-height: 1.7;
       color: var(--teks);
       background: var(--krem);
       -webkit-font-smoothing: antialiased;
     }
     @media (min-width: 720px) { body { font-size: 18px; } }
 
+    /* Hierarki judul: h1 (hero) > h2 (judul section) > h3 (kartu/kolom) */
     h1, h2, h3 {
       font-family: var(--font-judul);
       color: var(--kopi);
-      line-height: 1.2;
       margin: 0 0 0.5em;
+      text-wrap: balance;
     }
-    h2 { font-size: clamp(1.75rem, 5vw, 2.5rem); }
-    h3 { font-size: 1.25rem; }
-    p { margin: 0 0 1em; }
+    h1 { font-size: clamp(2.5rem, 9vw, 4.5rem); line-height: 1.1; letter-spacing: -0.01em; }
+    h2 { font-size: clamp(1.9rem, 5vw, 2.75rem); line-height: 1.2; letter-spacing: -0.01em; }
+    h3 { font-size: clamp(1.15rem, 2.5vw, 1.3rem); line-height: 1.3; }
+    p { margin: 0 0 1.1em; }
     a { color: var(--olive-gelap); }
 
     :focus-visible {
@@ -67,8 +72,8 @@
       padding: 0 20px;
     }
 
-    section { padding-block: 72px; }
-    @media (min-width: 720px) { section { padding-block: 96px; } }
+    /* Jarak antar section: 80px di HP, naik bertahap sampai 120px di desktop */
+    section { padding-block: clamp(80px, 11vw, 120px); }
 
     .label-section {
       display: inline-block;
@@ -94,9 +99,13 @@
       font: 700 1rem var(--font-teks);
       text-decoration: none;
       cursor: pointer;
-      transition: background-color 0.2s, transform 0.2s;
+      transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
     }
-    .tombol:active { transform: translateY(1px); }
+    @media (hover: hover) {
+      .tombol:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(42, 24, 16, 0.22); }
+      .tombol-outline:hover { box-shadow: inset 0 0 0 2px var(--krem), 0 8px 18px rgba(0, 0, 0, 0.2); }
+    }
+    .tombol:active { transform: translateY(0); }
     .tombol-utama { background: var(--olive); color: var(--putih); }
     .tombol-utama:hover { background: var(--olive-gelap); }
     .tombol-kedua { background: var(--kopi); color: var(--putih); }
@@ -111,11 +120,14 @@
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--krem-gelap);
     }
-    .header .wadah {
+    .header-isi {
+      position: relative;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      min-height: 64px;
+      gap: 0 24px;
+      min-height: 68px;
     }
     .logo {
       font-family: var(--font-judul);
@@ -124,7 +136,66 @@
       color: var(--kopi);
       text-decoration: none;
     }
-    .header .tombol { min-height: 44px; padding: 8px 18px; font-size: 0.95rem; }
+    .nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+    .nav a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: var(--kopi);
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .nav a:hover { background: var(--krem-gelap); }
+    .nav .nav-reservasi { background: var(--olive); color: var(--putih); padding: 0 18px; }
+    .nav .nav-reservasi:hover { background: var(--olive-gelap); }
+
+    .hamburger {
+      display: none;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+      place-content: center;
+      gap: 5px;
+    }
+    .hamburger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--kopi);
+      transition: transform 0.25s, opacity 0.2s;
+    }
+    .hamburger[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+    .hamburger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    /* HP: tanpa JS menu tampil berjajar di bawah logo; dengan JS jadi hamburger */
+    @media (max-width: 859px) {
+      .nav { width: 100%; padding-bottom: 10px; }
+      .js .hamburger { display: grid; }
+      .js .nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        padding: 12px 20px 20px;
+        background: var(--krem);
+        border-bottom: 1px solid var(--krem-gelap);
+        box-shadow: 0 12px 24px rgba(42, 24, 16, 0.12);
+      }
+      .js .nav.terbuka { display: block; }
+      .js .nav ul { flex-direction: column; gap: 4px; }
+      .js .nav a { min-height: 48px; padding: 0 16px; }
+      .js .nav .nav-reservasi { justify-content: center; margin-top: 8px; }
+    }
 
     /* Hero */
     .hero {
@@ -143,21 +214,16 @@
       color: var(--emas);
       margin-bottom: 16px;
     }
-    .hero h1 {
+    .hero h1 { color: var(--putih); max-width: 14em; margin: 0 auto 40px; }
+    .hero-nama {
+      display: block;
       color: var(--krem-gelap);
       font-size: clamp(1.3rem, 4vw, 1.6rem);
       font-weight: 600;
-      margin-bottom: 8px;
+      letter-spacing: 0;
+      margin-bottom: 12px;
     }
-    .hero .tagline {
-      font-family: var(--font-judul);
-      font-weight: 700;
-      color: var(--putih);
-      font-size: clamp(2.4rem, 9vw, 4.5rem);
-      line-height: 1.1;
-      max-width: 14em;
-      margin: 0 auto 40px;
-    }
+    .hero-tagline { display: block; font-weight: 700; }
     .hero-aksi {
       display: flex;
       flex-wrap: wrap;
@@ -174,49 +240,116 @@
     .tombol-outline:hover { background: rgba(246, 239, 228, 0.12); }
 
     /* Menu */
-    .menu-grid { display: grid; gap: 40px; }
-    @media (min-width: 720px) { .menu-grid { grid-template-columns: 1fr 1fr; gap: 56px; } }
-    .menu-grup h3 {
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--krem-gelap);
-      margin-bottom: 8px;
+    .menu-grid {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 16px;
+    }
+    /* Desktop: 2 kolom x 3 baris, kolom kiri kopi, kolom kanan makanan */
+    @media (min-width: 720px) {
+      .menu-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: repeat(3, auto);
+        grid-auto-flow: column;
+        gap: 20px 24px;
+      }
     }
     .menu-item {
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 16px;
-      padding: 16px 0;
-      border-bottom: 1px dashed var(--krem-gelap);
+      background: var(--putih);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(74, 47, 35, 0.06);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
-    .menu-item:last-child { border-bottom: 0; }
-    .menu-item .nama { font-weight: 700; color: var(--kopi); }
-    .menu-item .desk { font-size: 0.92rem; color: var(--teks-lembut); margin: 2px 0 0; }
-    .menu-item .harga { font-weight: 700; color: var(--olive-gelap); white-space: nowrap; }
+    @media (hover: hover) {
+      .menu-item:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(74, 47, 35, 0.14); }
+    }
+    .menu-gambar {
+      flex: none;
+      width: 88px;
+      height: 88px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+    @media (min-width: 720px) { .menu-gambar { width: 104px; height: 104px; } }
+    .menu-gambar.kopi { background: linear-gradient(150deg, var(--kopi-muda), var(--kopi)); }
+    .menu-gambar.makanan { background: linear-gradient(150deg, #c7a15f, var(--olive)); }
+    .menu-teks { flex: 1; min-width: 0; }
+    .menu-item .kategori {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--olive-gelap);
+    }
+    .menu-item h3 { font-size: 1.1rem; margin: 2px 0 4px; }
+    .menu-item .desk { font-size: 0.92rem; color: var(--teks-lembut); margin: 0 0 6px; line-height: 1.45; }
+    .menu-item .harga { font-weight: 700; color: var(--kopi-muda); }
+    .menu-lengkap { text-align: center; margin-top: 40px; }
 
     /* Tentang */
     .tentang { background: var(--putih); }
-    .tentang-isi { max-width: 40em; }
+    .tentang-grid { display: grid; gap: 40px; align-items: center; }
+    @media (min-width: 720px) { .tentang-grid { grid-template-columns: 1.1fr 1fr; gap: 64px; } }
+    .tentang-isi { text-align: left; max-width: 34em; }
+    .tanda-tangan {
+      font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--kopi);
+      line-height: 1.1;
+      margin: 28px 0 0;
+      transform: rotate(-3deg);
+      transform-origin: left center;
+    }
+    .tentang-gambar {
+      aspect-ratio: 4 / 5;
+      border-radius: var(--radius);
+      background:
+        radial-gradient(circle at 70% 25%, rgba(217, 164, 65, 0.45), transparent 50%),
+        linear-gradient(160deg, var(--kopi-muda), var(--kopi) 70%);
+      display: flex;
+      align-items: flex-end;
+      padding: 16px;
+      color: var(--putih);
+      font-weight: 700;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
 
     /* Galeri */
     .galeri-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 24px 16px;
     }
-    @media (min-width: 720px) { .galeri-grid { gap: 20px; } }
+    @media (min-width: 720px) { .galeri-grid { gap: 40px 32px; } }
+    .galeri-item { margin: 0; }
     .foto {
-      aspect-ratio: 4 / 5;
-      border-radius: var(--radius);
-      display: flex;
-      align-items: flex-end;
-      padding: 14px;
-      color: var(--putih);
-      font-weight: 700;
-      font-size: 0.95rem;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      object-fit: cover;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
-    @media (min-width: 720px) { .foto { aspect-ratio: 4 / 3; } }
+    @media (hover: hover) {
+      .galeri-item:hover .foto {
+        transform: scale(1.03);
+        box-shadow: 0 14px 32px rgba(74, 47, 35, 0.28);
+      }
+    }
+    .galeri-item figcaption {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      color: var(--teks-lembut);
+    }
+    @media (min-width: 720px) { .galeri-item figcaption { font-size: 1rem; } }
     .foto-1 { background: linear-gradient(150deg, #8b5e3c, #4a2f23); }
     .foto-2 { background: linear-gradient(150deg, #a3a06a, #6b7a3a); }
     .foto-3 { background: linear-gradient(150deg, #d9935a, #8b5e3c); }
@@ -226,6 +359,30 @@
     .reservasi { background: var(--krem-gelap); }
     .reservasi-grid { display: grid; gap: 32px; }
     @media (min-width: 720px) { .reservasi-grid { grid-template-columns: 1fr 1.2fr; gap: 56px; align-items: start; } }
+    .kontak h3 { font-size: 1.4rem; margin-bottom: 20px; }
+    .kontak-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 20px; }
+    .kontak-list li { display: flex; gap: 14px; align-items: flex-start; }
+    .kontak-ikon {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--putih);
+      color: var(--kopi-muda);
+      display: grid;
+      place-items: center;
+    }
+    .kontak-ikon svg { width: 22px; height: 22px; }
+    .kontak-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--olive-gelap);
+    }
+    .kontak-list a { color: var(--kopi); font-weight: 700; text-decoration: none; }
+    .kontak-list a:hover { text-decoration: underline; }
     .form {
       background: var(--putih);
       border-radius: var(--radius);
@@ -244,17 +401,34 @@
       margin-bottom: 6px;
       font-size: 0.95rem;
     }
-    .field input {
+    .field input,
+    .field select {
       width: 100%;
       min-height: 48px;
       padding: 10px 14px;
       border: 1.5px solid #cdbca4;
-      border-radius: 10px;
-      background: var(--krem);
+      border-radius: 12px;
+      background-color: var(--krem);
       font: inherit;
       color: var(--teks);
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .field input:focus { border-color: var(--olive); outline: none; box-shadow: 0 0 0 3px rgba(107, 122, 58, 0.25); }
+    .field select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 40px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2f23' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+      cursor: pointer;
+    }
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--kopi-muda);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.3);
+    }
     .form .tombol { width: 100%; }
     .catatan { font-size: 0.85rem; color: var(--teks-lembut); margin: 0; }
 
@@ -276,42 +450,92 @@
 
     /* Footer */
     .footer {
-      background: var(--kopi);
-      color: var(--krem-gelap);
-      padding-block: 48px;
-      text-align: center;
-    }
-    .footer .logo { color: var(--putih); display: inline-block; margin-bottom: 4px; }
-    .footer .tagline-kecil { font-style: italic; opacity: 0.8; margin-bottom: 24px; }
-    .sosmed {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 24px;
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 8px 20px;
-    }
-    .sosmed a {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 44px;
+      background: #2a1810;
       color: var(--krem);
-      text-decoration: none;
-      font-weight: 600;
+      padding-block: 56px 28px;
     }
-    .sosmed a:hover { text-decoration: underline; }
+    .footer a { color: var(--krem); text-decoration: none; }
+    .footer a:hover { color: var(--emas); }
+    .footer-grid { display: grid; gap: 36px; }
+    @media (min-width: 720px) { .footer-grid { grid-template-columns: 1.3fr 1fr 1fr; gap: 48px; } }
+    .footer .logo { color: var(--krem); font-size: 1.5rem; }
+    .footer .tagline-kecil { font-style: italic; color: var(--krem-gelap); margin: 4px 0 20px; }
+    .footer-judul {
+      font-family: var(--font-teks);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--emas);
+      margin: 0 0 14px;
+    }
+    .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+    .footer-list a { display: inline-flex; align-items: center; min-height: 40px; }
+    .footer-list li:not(:has(a)) { padding-block: 8px; }
+    .sosmed { list-style: none; padding: 0; margin: 0; display: flex; gap: 12px; }
+    .sosmed a {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(246, 239, 228, 0.4);
+      display: grid;
+      place-items: center;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .sosmed a:hover { border-color: var(--emas); }
     .sosmed svg { width: 20px; height: 20px; }
-    .hak-cipta { font-size: 0.85rem; opacity: 0.75; margin: 0; }
+    .footer-bawah {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(246, 239, 228, 0.18);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 24px;
+      font-size: 0.88rem;
+      color: var(--krem-gelap);
+    }
+    .footer-bawah p { margin: 0; }
+
+    /* Animasi muncul saat di-scroll (hanya jika JS aktif, jadi konten tetap tampil tanpa JS) */
+    .js .muncul {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .js .muncul.terlihat { opacity: 1; transform: none; }
+
+    /* Hormati pengaturan "kurangi gerakan" di perangkat pengunjung */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+      .js .muncul { opacity: 1; transform: none; }
+      .tombol:hover,
+      .menu-item:hover,
+      .galeri-item:hover .foto { transform: none; }
+    }
   </style>
 </head>
 <body>
 
   <header class="header">
-    <div class="wadah">
+    <div class="wadah header-isi">
       <a class="logo" href="#beranda">Kopi Senja</a>
-      <a class="tombol tombol-utama" href="#reservasi">Reservasi</a>
+      <button class="hamburger" type="button" aria-expanded="false" aria-controls="nav-utama" aria-label="Buka menu navigasi">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav" id="nav-utama" aria-label="Navigasi utama">
+        <ul>
+          <li><a href="#beranda">Beranda</a></li>
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#tentang">Tentang</a></li>
+          <li><a href="#galeri">Galeri</a></li>
+          <li><a class="nav-reservasi" href="#reservasi">Reservasi</a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
@@ -320,8 +544,10 @@
     <section class="hero" id="beranda">
       <div class="wadah">
         <p class="sub">Sejak 2020 · Bandung</p>
-        <h1>Kopi Senja</h1>
-        <p class="tagline">Seduh pelan, nikmati senja</p>
+        <h1>
+          <span class="hero-nama">Kopi Senja</span>
+          <span class="hero-tagline">Seduh pelan, nikmati senja</span>
+        </h1>
         <div class="hero-aksi">
           <a class="tombol tombol-emas" href="#menu">Lihat Menu</a>
           <a class="tombol tombol-outline" href="#reservasi">Reservasi</a>
@@ -334,72 +560,87 @@
       <div class="wadah">
         <span class="label-section">Menu</span>
         <h2>Yang kami sajikan</h2>
-        <p class="pengantar">Kopi dari biji lokal Jawa Barat dan camilan hangat untuk menemani sore.</p>
+        <p class="pengantar">Kopi dari biji pilihan Nusantara dan camilan hangat untuk menemani sore.</p>
 
-        <div class="menu-grid">
-          <div class="menu-grup">
-            <h3>Kopi</h3>
-            <div class="menu-item">
-              <div>
-                <div class="nama">Kopi Susu Senja</div>
-                <p class="desk">Espresso, susu segar, dan gula aren khas rumah</p>
-              </div>
-              <span class="harga">Rp 22.000</span>
+        <!-- Gambar placeholder: ganti tiap div.menu-gambar dengan
+             <img class="menu-gambar" src="..." alt="Nama menu"> saat foto asli sudah ada -->
+        <ul class="menu-grid">
+          <li class="menu-item">
+            <div class="menu-gambar kopi" aria-hidden="true"></div>
+            <div class="menu-teks">
+              <span class="kategori">Kopi</span>
+              <h3>Kopi Susu Senja</h3>
+              <p class="desk">Racikan khas dengan gula aren dan susu segar</p>
+              <span class="harga">Rp 25.000</span>
             </div>
-            <div class="menu-item">
-              <div>
-                <div class="nama">V60 Java Preanger</div>
-                <p class="desk">Seduh manual single origin, ringan dan fruity</p>
-              </div>
+          </li>
+          <li class="menu-item">
+            <div class="menu-gambar kopi" aria-hidden="true"></div>
+            <div class="menu-teks">
+              <span class="kategori">Kopi</span>
+              <h3>Espresso Single Origin</h3>
+              <p class="desk">Biji Toraja dengan rasa cokelat dan rempah</p>
               <span class="harga">Rp 28.000</span>
             </div>
-            <div class="menu-item">
-              <div>
-                <div class="nama">Es Kopi Gula Aren</div>
-                <p class="desk">Dingin, manis legit, cocok untuk siang Bandung</p>
-              </div>
-              <span class="harga">Rp 20.000</span>
+          </li>
+          <li class="menu-item">
+            <div class="menu-gambar kopi" aria-hidden="true"></div>
+            <div class="menu-teks">
+              <span class="kategori">Kopi</span>
+              <h3>Cold Brew 12 Jam</h3>
+              <p class="desk">Lembut dan segar, diseduh 12 jam</p>
+              <span class="harga">Rp 32.000</span>
             </div>
-          </div>
-
-          <div class="menu-grup">
-            <h3>Makanan</h3>
-            <div class="menu-item">
-              <div>
-                <div class="nama">Roti Bakar Srikaya</div>
-                <p class="desk">Roti tebal, mentega, dan selai srikaya buatan sendiri</p>
-              </div>
+          </li>
+          <li class="menu-item">
+            <div class="menu-gambar makanan" aria-hidden="true"></div>
+            <div class="menu-teks">
+              <span class="kategori">Makanan</span>
+              <h3>Pisang Goreng Keju</h3>
+              <p class="desk">Pisang raja dengan keju leleh</p>
               <span class="harga">Rp 18.000</span>
             </div>
-            <div class="menu-item">
-              <div>
-                <div class="nama">Pisang Goreng Keju</div>
-                <p class="desk">Pisang kepok renyah dengan parutan keju</p>
-              </div>
-              <span class="harga">Rp 16.000</span>
+          </li>
+          <li class="menu-item">
+            <div class="menu-gambar makanan" aria-hidden="true"></div>
+            <div class="menu-teks">
+              <span class="kategori">Makanan</span>
+              <h3>Roti Bakar Kaya</h3>
+              <p class="desk">Roti buatan sendiri dengan selai kaya</p>
+              <span class="harga">Rp 22.000</span>
             </div>
-            <div class="menu-item">
-              <div>
-                <div class="nama">Nasi Goreng Kampung</div>
-                <p class="desk">Bumbu terasi, telur ceplok, dan kerupuk</p>
-              </div>
-              <span class="harga">Rp 27.000</span>
+          </li>
+          <li class="menu-item">
+            <div class="menu-gambar makanan" aria-hidden="true"></div>
+            <div class="menu-teks">
+              <span class="kategori">Makanan</span>
+              <h3>Nasi Goreng Kampung</h3>
+              <p class="desk">Bumbu tradisional dan telur ceplok</p>
+              <span class="harga">Rp 35.000</span>
             </div>
-          </div>
+          </li>
+        </ul>
+
+        <div class="menu-lengkap">
+          <!-- Belum ada halaman menu lengkap: ganti href saat sudah tersedia (misalnya menu.pdf) -->
+          <a class="tombol tombol-kedua" href="#">Lihat Menu Lengkap</a>
         </div>
       </div>
     </section>
 
     <!-- 3. Tentang Kami -->
     <section class="tentang" id="tentang">
-      <div class="wadah">
-        <span class="label-section">Tentang Kami</span>
-        <h2>Kedai kecil untuk sore yang pelan</h2>
+      <div class="wadah tentang-grid">
         <div class="tentang-isi">
-          <p>Kopi Senja berawal dari kebiasaan Rina menyeduh kopi untuk tetangga dan teman setiap sore. Obrolannya selalu panjang dan kopinya selalu habis. Dari situ lahir keinginan membuka tempat kecil di Bandung tempat orang bisa duduk lebih lama tanpa terburu-buru.</p>
-          <p>Kami memakai biji kopi dari petani di Jawa Barat, disangrai dalam jumlah kecil supaya rasanya tetap segar. Setiap cangkir diseduh pelan-pelan, karena kopi yang baik memang butuh waktu.</p>
-          <p>Datanglah saat matahari mulai turun. Pesan secangkir kopi, buka buku, atau sekadar ngobrol. Di sini senja selalu punya tempat.</p>
+          <span class="label-section">Tentang Kami</span>
+          <h2>Kedai kecil untuk sore yang pelan</h2>
+          <p>Kopi Senja lahir dari kecintaan kami pada kopi Indonesia. Sejak 2020, kami menyajikan kopi dari berbagai penjuru Nusantara, dari Aceh sampai Papua.</p>
+          <p>Biji kopi kami pilih langsung dari petani lokal dan disangrai di roastery kecil kami di Bandung. Kami percaya secangkir kopi yang baik bisa mempererat hubungan antar manusia.</p>
+          <p>Datang dan rasakan sendiri hangatnya senja di Kopi Senja.</p>
+          <p class="tanda-tangan">Tim Kopi Senja</p>
         </div>
+        <!-- Placeholder: ganti dengan <img class="tentang-gambar" src="..." alt="Interior Kopi Senja"> saat foto asli sudah ada -->
+        <div class="tentang-gambar" role="img" aria-label="Foto interior kedai Kopi Senja (placeholder)">Interior kedai</div>
       </div>
     </section>
 
@@ -407,49 +648,123 @@
     <section id="galeri">
       <div class="wadah">
         <span class="label-section">Galeri</span>
-        <h2>Suasana kedai</h2>
+        <h2>Suasana Kedai Kami</h2>
         <p class="pengantar">Sedikit gambaran sebelum kamu mampir.</p>
-        <!-- Placeholder: ganti tiap div.foto dengan <img src="..." alt="..."> saat foto asli sudah ada -->
+        <!-- Placeholder: ganti tiap div.foto dengan <img class="foto" src="..." alt="..."> saat foto asli sudah ada -->
         <div class="galeri-grid">
-          <div class="foto foto-1" role="img" aria-label="Foto bar kopi (placeholder)">Bar kopi</div>
-          <div class="foto foto-2" role="img" aria-label="Foto sudut baca (placeholder)">Sudut baca</div>
-          <div class="foto foto-3" role="img" aria-label="Foto teras sore (placeholder)">Teras sore</div>
-          <div class="foto foto-4" role="img" aria-label="Foto seduh manual (placeholder)">Seduh manual</div>
+          <figure class="galeri-item">
+            <div class="foto foto-1" role="img" aria-label="Foto ruang dalam kedai (placeholder)"></div>
+            <figcaption>Ruang dalam yang nyaman</figcaption>
+          </figure>
+          <figure class="galeri-item">
+            <div class="foto foto-2" role="img" aria-label="Foto pojok baca (placeholder)"></div>
+            <figcaption>Pojok favorit para pembaca buku</figcaption>
+          </figure>
+          <figure class="galeri-item">
+            <div class="foto foto-3" role="img" aria-label="Foto area luar kedai (placeholder)"></div>
+            <figcaption>Area luar dengan pemandangan kota</figcaption>
+          </figure>
+          <figure class="galeri-item">
+            <div class="foto foto-4" role="img" aria-label="Foto barista sedang menyeduh (placeholder)"></div>
+            <figcaption>Barista kami sedang beraksi</figcaption>
+          </figure>
         </div>
       </div>
     </section>
 
     <!-- 5. Reservasi -->
     <section class="reservasi" id="reservasi">
-      <div class="wadah reservasi-grid">
-        <div>
-          <span class="label-section">Reservasi</span>
-          <h2>Pesan meja lewat WhatsApp</h2>
-          <p class="pengantar">Isi form di samping. Kami akan menyusun pesannya, lalu kamu tinggal kirim ke WhatsApp Kopi Senja. Kami balas secepatnya.</p>
-        </div>
+      <div class="wadah">
+        <span class="label-section">Reservasi</span>
+        <h2>Reservasi via WhatsApp</h2>
+        <p class="pengantar">Isi form, lalu kami susun pesannya. Kamu tinggal kirim ke WhatsApp Kopi Senja dan kami balas secepatnya.</p>
 
-        <form class="form" id="form-reservasi" novalidate>
-          <div class="field">
-            <label for="nama">Nama</label>
-            <input type="text" id="nama" name="nama" autocomplete="name" placeholder="Nama kamu" required>
+        <div class="reservasi-grid">
+          <div class="kontak">
+            <h3>Hubungi Kami</h3>
+            <ul class="kontak-list">
+              <li>
+                <span class="kontak-ikon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                </span>
+                <div>
+                  <span class="kontak-label">Alamat</span>
+                  Jl. Senja No. 12, Bandung
+                </div>
+              </li>
+              <li>
+                <span class="kontak-ikon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>
+                </span>
+                <div>
+                  <span class="kontak-label">WhatsApp</span>
+                  <a href="https://wa.me/6281200000000" target="_blank" rel="noopener">0812-0000-0000</a>
+                </div>
+              </li>
+              <li>
+                <span class="kontak-ikon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <div>
+                  <span class="kontak-label">Jam operasional</span>
+                  Senin - Jumat: 07:00 - 22:00<br>
+                  Sabtu - Minggu: 08:00 - 23:00
+                </div>
+              </li>
+            </ul>
           </div>
-          <div class="baris-2">
+
+          <form class="form" id="form-reservasi" novalidate>
             <div class="field">
-              <label for="tanggal">Tanggal</label>
+              <label for="nama">Nama</label>
+              <input type="text" id="nama" name="nama" autocomplete="name" placeholder="Nama kamu" pattern=".*\S.*" title="Nama tidak boleh kosong" required>
+            </div>
+            <div class="field">
+              <label for="tanggal">Tanggal reservasi</label>
               <input type="date" id="tanggal" name="tanggal" required>
             </div>
-            <div class="field">
-              <label for="jam">Jam</label>
-              <input type="time" id="jam" name="jam" required>
+            <div class="baris-2">
+              <div class="field">
+                <label for="jam">Jam</label>
+                <select id="jam" name="jam" required>
+                  <option value="" disabled selected>Pilih jam</option>
+                  <option>07:00</option>
+                  <option>08:00</option>
+                  <option>09:00</option>
+                  <option>10:00</option>
+                  <option>11:00</option>
+                  <option>12:00</option>
+                  <option>13:00</option>
+                  <option>14:00</option>
+                  <option>15:00</option>
+                  <option>16:00</option>
+                  <option>17:00</option>
+                  <option>18:00</option>
+                  <option>19:00</option>
+                  <option>20:00</option>
+                  <option>21:00</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="jumlah">Jumlah orang</label>
+                <select id="jumlah" name="jumlah" required>
+                  <option>1</option>
+                  <option selected>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                  <option>6</option>
+                  <option>7</option>
+                  <option>8</option>
+                  <option>9</option>
+                  <option>10</option>
+                </select>
+              </div>
             </div>
-          </div>
-          <div class="field">
-            <label for="jumlah">Jumlah orang</label>
-            <input type="number" id="jumlah" name="jumlah" inputmode="numeric" min="1" max="20" value="2" required>
-          </div>
-          <button class="tombol tombol-utama" type="submit">Kirim via WhatsApp</button>
-          <p class="catatan">Data kamu tidak disimpan di mana pun. Isian ini hanya disusun menjadi pesan WhatsApp.</p>
-        </form>
+            <button class="tombol tombol-kedua" type="submit">Kirim via WhatsApp</button>
+            <p class="catatan">Data kamu tidak disimpan di mana pun. Isian ini hanya disusun menjadi pesan WhatsApp.</p>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -481,29 +796,53 @@
   <!-- 7. Footer -->
   <footer class="footer">
     <div class="wadah">
-      <a class="logo" href="#beranda">Kopi Senja</a>
-      <p class="tagline-kecil">Seduh pelan, nikmati senja</p>
-      <ul class="sosmed">
-        <li>
-          <a href="#" aria-label="Instagram Kopi Senja">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
-            Instagram
-          </a>
-        </li>
-        <li>
-          <a href="#" aria-label="TikTok Kopi Senja">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 3 2.5 5 5.5 5"/></svg>
-            TikTok
-          </a>
-        </li>
-        <li>
-          <a href="https://wa.me/6281200000000" target="_blank" rel="noopener" aria-label="WhatsApp Kopi Senja">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>
-            WhatsApp
-          </a>
-        </li>
-      </ul>
-      <p class="hak-cipta">&copy; <span id="tahun">2026</span> Kopi Senja. Semua hak dilindungi.</p>
+      <div class="footer-grid">
+        <div>
+          <a class="logo" href="#beranda">Kopi Senja</a>
+          <p class="tagline-kecil">Seduh pelan, nikmati senja</p>
+          <!-- Akun media sosial belum ada: ganti href="#" dengan URL asli -->
+          <ul class="sosmed">
+            <li>
+              <a href="#" aria-label="Instagram Kopi Senja">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+              </a>
+            </li>
+            <li>
+              <a href="#" aria-label="TikTok Kopi Senja">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 3 2.5 5 5.5 5"/></svg>
+              </a>
+            </li>
+            <li>
+              <a href="#" aria-label="Facebook Kopi Senja">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/></svg>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <nav aria-label="Tautan cepat">
+          <h2 class="footer-judul">Tautan cepat</h2>
+          <ul class="footer-list">
+            <li><a href="#menu">Menu</a></li>
+            <li><a href="#tentang">Tentang Kami</a></li>
+            <li><a href="#lokasi">Lokasi</a></li>
+            <li><a href="#reservasi">Reservasi</a></li>
+          </ul>
+        </nav>
+
+        <div>
+          <h2 class="footer-judul">Kontak</h2>
+          <ul class="footer-list">
+            <li>Jl. Senja No. 12, Bandung</li>
+            <li><a href="https://wa.me/6281200000000" target="_blank" rel="noopener">WhatsApp: 0812-0000-0000</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bawah">
+        <p>&copy; <span id="tahun">2026</span> Kopi Senja</p>
+        <p>Dibuat dengan cinta di Bandung</p>
+      </div>
     </div>
   </footer>
 
@@ -513,6 +852,50 @@
 
       // Tahun di footer
       document.getElementById('tahun').textContent = new Date().getFullYear();
+
+      // Menu hamburger (HP)
+      var hamburger = document.querySelector('.hamburger');
+      var nav = document.getElementById('nav-utama');
+      function aturMenu(buka) {
+        nav.classList.toggle('terbuka', buka);
+        hamburger.setAttribute('aria-expanded', String(buka));
+        hamburger.setAttribute('aria-label', buka ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+      }
+      hamburger.addEventListener('click', function () {
+        aturMenu(hamburger.getAttribute('aria-expanded') !== 'true');
+      });
+      nav.addEventListener('click', function (e) {
+        if (e.target.closest('a')) aturMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && nav.classList.contains('terbuka')) {
+          aturMenu(false);
+          hamburger.focus();
+        }
+      });
+      document.addEventListener('click', function (e) {
+        if (nav.classList.contains('terbuka') && !e.target.closest('.header')) aturMenu(false);
+      });
+
+      // Section muncul pelan saat di-scroll
+      var targetMuncul = document.querySelectorAll('main section:not(.hero) > .wadah');
+      var kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (kurangiGerak || !('IntersectionObserver' in window)) {
+        targetMuncul.forEach(function (el) { el.classList.add('muncul', 'terlihat'); });
+      } else {
+        var pengamat = new IntersectionObserver(function (entri) {
+          entri.forEach(function (en) {
+            if (en.isIntersecting) {
+              en.target.classList.add('terlihat');
+              pengamat.unobserve(en.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        targetMuncul.forEach(function (el) {
+          el.classList.add('muncul');
+          pengamat.observe(el);
+        });
+      }
 
       // Tanggal minimal = hari ini (waktu lokal, bukan UTC)
       var inputTanggal = document.getElementById('tanggal');
