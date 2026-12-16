@@ -12,11 +12,12 @@ npm run dev
 
 ## Mengisi konten
 
-Semua teks ada di `src/content.ts`. Data yang belum ada ditulis sebagai placeholder dan tampil mencolok di halaman.
-Cari semuanya dengan:
+Semua teks ada di `src/content.ts`. Data yang belum ada ditulis sebagai placeholder `[ISI ...]`.
+Placeholder tidak tampil di halaman: foto dan screenshot diganti gambar abstrak, sedangkan tombol
+link dan ikon media sosial tanpa URL asli disembunyikan. Cari semuanya dengan:
 
 ```bash
-grep -rn "\[ISI\|\[TESTIMONI" src
+grep -rn "\[ISI" src
 ```
 
 ## Form kontak

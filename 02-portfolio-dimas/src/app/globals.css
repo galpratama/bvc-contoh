@@ -17,9 +17,63 @@ html {
   color-scheme: dark;
 }
 
+/* Tombol: sedikit membesar saat hover, mengecil saat ditekan. */
+@utility btn-pop {
+  transition-property: scale, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.21, 0.47, 0.32, 0.98);
+  &:hover {
+    scale: 1.05;
+  }
+  &:active {
+    scale: 0.97;
+  }
+}
+
+/* Garis bawah yang memanjang dari kiri saat hover/fokus (juga saat parent .group di-hover). */
+@utility link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 2px;
+  transition: background-size 300ms ease, color 200ms ease;
+  &:hover,
+  &:focus-visible,
+  :where(.group):hover & {
+    background-size: 100% 1px;
+  }
+}
+
+/* Input menyala biru saat fokus. */
+@utility input-glow {
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+  &:focus {
+    border-color: var(--color-accent);
+    box-shadow:
+      0 0 0 3px rgb(59 130 246 / 0.2),
+      0 0 24px -4px rgb(59 130 246 / 0.55);
+  }
+}
+
+/* prefers-reduced-motion: matikan gerakan, pertahankan perubahan warna/opacity.
+   Animasi scroll (motion) diatur lewat <MotionConfig reducedMotion="user"> di Reveal. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Efek naik/membesar saat hover & tekan dinonaktifkan. */
+  :is(a, button, li, article):is(:hover, :active),
+  :is(a, button, li, article):hover * {
+    translate: none !important;
+    scale: none !important;
   }
 }
 
@@ -31,13 +85,4 @@ body {
 ::selection {
   background: var(--color-accent);
   color: var(--color-fg);
-}
-
-/* Placeholder data yang belum diisi: sengaja mencolok supaya tidak lolos ke produksi. */
-.placeholder {
-  color: var(--color-accent);
-  border: 1px dashed var(--color-accent);
-  border-radius: 0.375rem;
-  padding: 0 0.375rem;
-  font-weight: 600;
 }

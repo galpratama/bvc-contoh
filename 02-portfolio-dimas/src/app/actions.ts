@@ -2,10 +2,14 @@
 
 import { Resend } from "resend";
 import { z } from "zod";
+import { budgetOptions, contactSection, subjectOptions } from "@/content";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Please enter your name.").max(100, "Name is too long."),
   email: z.email("Please enter a valid email address.").max(200),
+  subject: z.enum(subjectOptions, "Please choose a subject."),
+  // Opsional: string kosong = tidak memilih.
+  budget: z.union([z.enum(budgetOptions), z.literal("")], "Please choose a budget range."),
   message: z
     .string()
     .trim()
@@ -25,12 +29,14 @@ export type ContactState = {
 export async function sendMessage(_prev: ContactState, formData: FormData): Promise<ContactState> {
   // Honeypot: field tersembunyi yang hanya diisi bot. Pura-pura sukses supaya bot tidak mencoba lagi.
   if (formData.get("company")) {
-    return { status: "success", message: "Thanks! Your message has been sent." };
+    return { status: "success", message: contactSection.success };
   }
 
   const raw = {
     name: String(formData.get("name") ?? ""),
     email: String(formData.get("email") ?? "").trim(),
+    subject: String(formData.get("subject") ?? ""),
+    budget: String(formData.get("budget") ?? ""),
     message: String(formData.get("message") ?? ""),
   };
 
@@ -46,7 +52,7 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
 
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
-  const to = process.env.CONTACT_TO_EMAIL || "dimas@example.com";
+  const to = process.env.CONTACT_TO_EMAIL || "dimas@dimasarya.test";
   if (!apiKey || !from) {
     console.error("Contact form: RESEND_API_KEY or CONTACT_FROM_EMAIL is not set.");
     return {
@@ -56,13 +62,20 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
     };
   }
 
-  const { name, email, message } = parsed.data;
+  const { name, email, subject, budget, message } = parsed.data;
   const { error } = await new Resend(apiKey).emails.send({
     from,
     to,
     replyTo: email,
-    subject: `New message from ${name} (portfolio)`,
-    text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+    subject: `[Portfolio] ${subject} from ${name}`,
+    text: [
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `Subject: ${subject}`,
+      `Budget: ${budget || "Not specified"}`,
+      "",
+      message,
+    ].join("\n"),
   });
 
   if (error) {
@@ -74,5 +87,5 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
     };
   }
 
-  return { status: "success", message: "Thanks! Your message has been sent. I'll reply soon." };
+  return { status: "success", message: contactSection.success };
 }
