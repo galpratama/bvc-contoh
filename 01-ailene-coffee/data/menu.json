@@ -1,0 +1,40 @@
+{
+  "menu": [
+    {
+      "nama": "Kopi Susu Senja",
+      "kategori": "Kopi",
+      "deskripsi": "Racikan khas dengan gula aren dan susu segar",
+      "harga": 25000
+    },
+    {
+      "nama": "Espresso Single Origin",
+      "kategori": "Kopi",
+      "deskripsi": "Biji Toraja dengan rasa cokelat dan rempah",
+      "harga": 28000
+    },
+    {
+      "nama": "Cold Brew 12 Jam",
+      "kategori": "Kopi",
+      "deskripsi": "Lembut dan segar, diseduh 12 jam",
+      "harga": 32000
+    },
+    {
+      "nama": "Pisang Goreng Keju",
+      "kategori": "Makanan",
+      "deskripsi": "Pisang raja dengan keju leleh",
+      "harga": 18000
+    },
+    {
+      "nama": "Roti Bakar Kaya",
+      "kategori": "Makanan",
+      "deskripsi": "Roti buatan sendiri dengan selai kaya",
+      "harga": 22000
+    },
+    {
+      "nama": "Nasi Goreng Kampung",
+      "kategori": "Makanan",
+      "deskripsi": "Bumbu tradisional dan telur ceplok",
+      "harga": 35000
+    }
+  ]
+}
