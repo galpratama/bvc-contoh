@@ -2,10 +2,31 @@
 
 import { useActionState, type ReactNode } from "react";
 import { FiCheckCircle, FiChevronDown } from "react-icons/fi";
-import { sendMessage, type ContactState } from "@/app/actions";
 import { budgetOptions, subjectOptions } from "@/content";
+import type { ContactState } from "@/lib/contact";
 
 const initialState: ContactState = { status: "idle" };
+
+// Kirim isian ke /api/contact; route itu memvalidasi lalu meneruskan ke Formspree.
+async function sendMessage(_prev: ContactState, formData: FormData): Promise<ContactState> {
+  const values = {
+    name: String(formData.get("name") ?? ""),
+    email: String(formData.get("email") ?? ""),
+    subject: String(formData.get("subject") ?? ""),
+    budget: String(formData.get("budget") ?? ""),
+    message: String(formData.get("message") ?? ""),
+  };
+  try {
+    const res = await fetch("/api/contact", { method: "POST", body: formData });
+    return (await res.json()) as ContactState;
+  } catch {
+    return {
+      status: "error",
+      message: "Could not reach the server. Please check your connection and try again.",
+      values,
+    };
+  }
+}
 
 const inputClass =
   "input-glow mt-2 w-full rounded-xl border border-line bg-bg px-4 py-3 text-fg placeholder:text-muted/60 outline-none aria-invalid:border-red-500";
