@@ -16,6 +16,7 @@
       --krem-gelap: #eadfcd;
       --olive: #6b7a3a;
       --olive-gelap: #56622e;
+      --emas: #d9a441;
       --teks: #2b1d16;
       --teks-lembut: #5c4a3f;
       --putih: #fffaf3;
@@ -100,8 +101,6 @@
     .tombol-utama:hover { background: var(--olive-gelap); }
     .tombol-kedua { background: var(--kopi); color: var(--putih); }
     .tombol-kedua:hover { background: #3a241b; }
-    .tombol-terang { background: var(--krem); color: var(--kopi); }
-    .tombol-terang:hover { background: var(--putih); }
 
     /* Header */
     .header {
@@ -129,25 +128,50 @@
 
     /* Hero */
     .hero {
-      background:
-        radial-gradient(circle at 80% 20%, rgba(232, 170, 100, 0.35), transparent 55%),
-        linear-gradient(160deg, var(--kopi) 0%, #5d3d2a 50%, var(--olive-gelap) 100%);
+      /* Mau pakai foto? Ganti background dengan:
+         linear-gradient(rgba(30, 18, 12, 0.65), rgba(30, 18, 12, 0.65)), url("foto-kopi.jpg") center / cover; */
+      background: linear-gradient(170deg, #2a1810 0%, var(--kopi) 45%, var(--kopi-muda) 100%);
       color: var(--krem);
       text-align: center;
       padding-block: 112px 120px;
     }
+    .hero .sub {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--emas);
+      margin-bottom: 16px;
+    }
     .hero h1 {
-      color: var(--putih);
-      font-size: clamp(2.6rem, 10vw, 4.5rem);
-      margin-bottom: 12px;
+      color: var(--krem-gelap);
+      font-size: clamp(1.3rem, 4vw, 1.6rem);
+      font-weight: 600;
+      margin-bottom: 8px;
     }
     .hero .tagline {
       font-family: var(--font-judul);
-      font-style: italic;
-      font-size: clamp(1.2rem, 4vw, 1.6rem);
-      margin-bottom: 8px;
+      font-weight: 700;
+      color: var(--putih);
+      font-size: clamp(2.4rem, 9vw, 4.5rem);
+      line-height: 1.1;
+      max-width: 14em;
+      margin: 0 auto 40px;
     }
-    .hero .sub { opacity: 0.85; margin-bottom: 36px; }
+    .hero-aksi {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .tombol-emas { background: var(--emas); color: var(--kopi); }
+    .tombol-emas:hover { background: #e8b95a; }
+    .tombol-outline {
+      background: transparent;
+      color: var(--krem);
+      box-shadow: inset 0 0 0 2px var(--krem);
+    }
+    .tombol-outline:hover { background: rgba(246, 239, 228, 0.12); }
 
     /* Menu */
     .menu-grid { display: grid; gap: 40px; }
@@ -295,10 +319,13 @@
     <!-- 1. Hero -->
     <section class="hero" id="beranda">
       <div class="wadah">
+        <p class="sub">Sejak 2020 · Bandung</p>
         <h1>Kopi Senja</h1>
-        <p class="tagline">"Seduh pelan, nikmati senja"</p>
-        <p class="sub">Kedai kopi kecil di Bandung</p>
-        <a class="tombol tombol-terang" href="#menu">Lihat Menu</a>
+        <p class="tagline">Seduh pelan, nikmati senja</p>
+        <div class="hero-aksi">
+          <a class="tombol tombol-emas" href="#menu">Lihat Menu</a>
+          <a class="tombol tombol-outline" href="#reservasi">Reservasi</a>
+        </div>
       </div>
     </section>
 
