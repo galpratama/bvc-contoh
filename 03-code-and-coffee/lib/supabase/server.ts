@@ -1,21 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/database.types";
+import { supabaseEnv } from "./env";
 
 /**
- * Supabase client untuk Server Components. Hanya memakai Project URL dan
- * publishable key (SPEC: secret key tidak dipakai). Session dibaca dari
- * cookie, jadi nanti RLS otomatis berlaku untuk admin yang login.
+ * Supabase client untuk Server Components dan Server Actions. Session dibaca
+ * dari cookie, jadi RLS berlaku sesuai user yang login.
  */
 export async function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    throw new Error(
-      "Supabase belum dikonfigurasi: isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY di .env.local (lihat .env.example).",
-    );
-  }
-
+  const { url, key } = supabaseEnv();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(url, key, {
@@ -29,8 +22,8 @@ export async function createClient() {
             cookieStore.set(name, value, options),
           );
         } catch {
-          // Dipanggil dari Server Component yang tidak boleh menulis cookie.
-          // Aman diabaikan selama refresh session ditangani di proxy/route.
+          // Server Component tidak boleh menulis cookie. Aman diabaikan:
+          // refresh session ditangani proxy.ts untuk route /admin.
         }
       },
     },
