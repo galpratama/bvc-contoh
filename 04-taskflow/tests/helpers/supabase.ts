@@ -7,7 +7,7 @@ import type { Database } from "../../src/types/database";
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} belum diisi (lihat .env.local / .env.test.local)`);
+    throw new Error(`${name} belum diisi (lihat .env.local / .secrets.test.local)`);
   }
   return value;
 }
