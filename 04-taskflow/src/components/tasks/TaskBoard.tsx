@@ -17,6 +17,7 @@ import {
   type TaskInput,
   type TaskStatus,
 } from "@/lib/api/tasks-client";
+import { EMPTY_FILTERS, filtersToQuery, readFilters } from "@/lib/utils/task-filters";
 import type { Task, TaskPriority } from "@/types/database";
 
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
@@ -25,27 +26,6 @@ import { SearchBar } from "./SearchBar";
 import { TaskForm } from "./TaskForm";
 import { TaskList } from "./TaskList";
 import { TasksHeader } from "./TasksHeader";
-
-const EMPTY_FILTERS: TaskFilters = { q: "", status: "all", priority: "" };
-
-function readFilters(params: URLSearchParams): TaskFilters {
-  const status = params.get("status");
-  const priority = params.get("priority");
-  return {
-    q: params.get("q") ?? "",
-    status: status === "active" || status === "done" ? status : "all",
-    priority: priority === "low" || priority === "medium" || priority === "high" ? priority : "",
-  };
-}
-
-function filtersToQuery(filters: TaskFilters): string {
-  const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.status !== "all") params.set("status", filters.status);
-  if (filters.priority) params.set("priority", filters.priority);
-  const qs = params.toString();
-  return qs ? `?${qs}` : "";
-}
 
 function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : "Terjadi kesalahan.";
@@ -139,7 +119,12 @@ export function TaskBoard({ email }: { email: string }) {
   const updateFilters = useCallback(
     (patch: Partial<TaskFilters>) => {
       const next = { ...filters, ...patch };
-      if (next.q === filters.q && next.status === filters.status && next.priority === filters.priority) {
+      if (
+        next.q === filters.q &&
+        next.status === filters.status &&
+        next.priority === filters.priority &&
+        next.category === filters.category
+      ) {
         return;
       }
       setRefreshing(true);
@@ -226,7 +211,9 @@ export function TaskBoard({ email }: { email: string }) {
   }
 
   const openCreate = () => setForm({ open: true, task: null });
-  const hasFilters = Boolean(filters.q || filters.status !== "all" || filters.priority);
+  const hasFilters = Boolean(
+    filters.q || filters.status !== "all" || filters.priority || filters.category,
+  );
 
   return (
     <>
@@ -240,6 +227,9 @@ export function TaskBoard({ email }: { email: string }) {
             priority={filters.priority}
             onStatusChange={(status: TaskStatus) => updateFilters({ status })}
             onPriorityChange={(priority: TaskPriority | "") => updateFilters({ priority })}
+            category={filters.category}
+            categories={categories}
+            onCategoryChange={(category: string) => updateFilters({ category })}
           />
         </div>
 
