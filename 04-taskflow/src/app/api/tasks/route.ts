@@ -41,13 +41,16 @@ export async function GET(request: NextRequest) {
   }
   query = query.order("created_at", { ascending: false });
 
-  const { data, error } = await query;
-  if (error) return dbError(error);
+  // Jumlah aktif/selesai dari SEMUA tugas user (tidak terpengaruh filter), untuk header.
+  const [list, all] = await Promise.all([query, auth.supabase.from("tasks").select("is_done")]);
+  if (list.error) return dbError(list.error);
+  if (all.error) return dbError(all.error);
 
   // `*` dicari lewat wildcard `_`, jadi hasilnya disaring ulang supaya persis.
-  const tasks = q?.includes("*") ? data.filter((t) => matchesSearch(t.title, q)) : data;
+  const tasks = q?.includes("*") ? list.data.filter((t) => matchesSearch(t.title, q)) : list.data;
+  const done = all.data.filter((t) => t.is_done).length;
 
-  return json({ tasks });
+  return json({ tasks, counts: { active: all.data.length - done, done } });
 }
 
 // POST /api/tasks
