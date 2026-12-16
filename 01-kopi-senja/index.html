@@ -293,6 +293,21 @@
     .menu-lengkap { text-align: center; margin-top: 40px; }
     .menu-status { text-align: center; color: var(--teks-lembut); margin: 0; }
     .menu-status[hidden] { display: none; }
+    .menu-status p { margin: 0 0 16px; }
+    .menu-status a { color: var(--kopi-muda); font-weight: 700; }
+    .menu-status .tombol { cursor: pointer; border: 0; font: inherit; }
+    .menu-status.memuat::before {
+      content: "";
+      display: block;
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 12px;
+      border: 3px solid var(--krem-gelap);
+      border-top-color: var(--kopi-muda);
+      border-radius: 50%;
+      animation: putar 0.9s linear infinite;
+    }
+    @keyframes putar { to { transform: rotate(360deg); } }
 
     /* Tentang */
     .tentang { background: var(--putih); }
@@ -567,6 +582,8 @@
         <!-- Data menu ada di data/menu.json dan disusun oleh script di bagian bawah.
              Gambar masih placeholder (div.menu-gambar); saat foto asli sudah ada,
              tambahkan field foto di JSON lalu render <img class="menu-gambar" src="..." alt="Nama menu"> -->
+        <!-- Status muat menu: disembunyikan tanpa JS, diatur oleh script di bagian bawah -->
+        <div class="menu-status" id="status-menu" role="status" aria-live="polite" hidden></div>
         <ul class="menu-grid" id="daftar-menu"></ul>
         <noscript><p class="menu-status">Aktifkan JavaScript untuk melihat menu, atau tanya menu kami lewat WhatsApp 0812-0000-0000.</p></noscript>
 
@@ -837,27 +854,65 @@
       function formatRupiah(angka) {
         return 'Rp ' + Number(angka).toLocaleString('id-ID');
       }
-      fetch('data/menus.json')
-        .then(function (res) {
-          return res.ok ? res.json() : {};
-        })
-        .then(function (data) {
-          var kartu = data.menu.map(function (item) {
-            var li = buatEl('li', 'menu-item');
-            var jenis = String(item.kategori).toLowerCase() === 'kopi' ? 'kopi' : 'makanan';
-            var gambar = buatEl('div', 'menu-gambar ' + jenis);
-            gambar.setAttribute('aria-hidden', 'true');
-            var teks = buatEl('div', 'menu-teks');
-            teks.appendChild(buatEl('span', 'kategori', item.kategori));
-            teks.appendChild(buatEl('h3', '', item.nama));
-            teks.appendChild(buatEl('p', 'desk', item.deskripsi));
-            teks.appendChild(buatEl('span', 'harga', formatRupiah(item.harga)));
-            li.appendChild(gambar);
-            li.appendChild(teks);
-            return li;
+      var statusMenu = document.getElementById('status-menu');
+      function tampilMemuat() {
+        statusMenu.className = 'menu-status memuat';
+        statusMenu.textContent = 'Menu sedang dimuat…';
+        statusMenu.hidden = false;
+      }
+      function tampilGagal() {
+        statusMenu.className = 'menu-status gagal';
+        statusMenu.textContent = '';
+        var p = buatEl('p', '', 'Maaf, menu gagal dimuat. Coba lagi, atau tanya menu kami lewat ');
+        var wa = buatEl('a', '', 'WhatsApp');
+        wa.href = 'https://wa.me/' + NOMOR_WA;
+        wa.target = '_blank';
+        wa.rel = 'noopener';
+        p.appendChild(wa);
+        p.appendChild(document.createTextNode('.'));
+        var ulang = buatEl('button', 'tombol tombol-kedua', 'Coba lagi');
+        ulang.type = 'button';
+        ulang.addEventListener('click', muatMenu);
+        statusMenu.appendChild(p);
+        statusMenu.appendChild(ulang);
+        statusMenu.hidden = false;
+      }
+      function muatMenu() {
+        tampilMemuat();
+        daftarMenu.textContent = '';
+        fetch('data/menu.json')
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data || !Array.isArray(data.menu) || data.menu.length === 0) {
+              throw new Error('Data menu kosong atau formatnya salah');
+            }
+            var kartu = data.menu.map(function (item) {
+              var li = buatEl('li', 'menu-item');
+              var jenis = String(item.kategori).toLowerCase() === 'kopi' ? 'kopi' : 'makanan';
+              var gambar = buatEl('div', 'menu-gambar ' + jenis);
+              gambar.setAttribute('aria-hidden', 'true');
+              var teks = buatEl('div', 'menu-teks');
+              teks.appendChild(buatEl('span', 'kategori', item.kategori));
+              teks.appendChild(buatEl('h3', '', item.nama));
+              teks.appendChild(buatEl('p', 'desk', item.deskripsi));
+              teks.appendChild(buatEl('span', 'harga', formatRupiah(item.harga)));
+              li.appendChild(gambar);
+              li.appendChild(teks);
+              return li;
+            });
+            kartu.forEach(function (li) { daftarMenu.appendChild(li); });
+            statusMenu.hidden = true;
+            statusMenu.textContent = '';
+          })
+          .catch(function (err) {
+            console.error('Menu gagal dimuat:', err);
+            tampilGagal();
           });
-          kartu.forEach(function (li) { daftarMenu.appendChild(li); });
-        });
+      }
+      muatMenu();
 
       // Section muncul pelan saat di-scroll
       var targetMuncul = document.querySelectorAll('main section:not(.hero) > .wadah');
