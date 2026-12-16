@@ -18,7 +18,6 @@
       --sand: #FDF0E4;
       --senja: #E85D04;
       --senja-dark: #C24E03;
-      --amber: #FF9A4D;
       --radius: 18px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,25 +39,33 @@
       padding: 1.25rem 0;
     }
     .nav .wrap { display: flex; align-items: center; justify-content: space-between; }
-    .logo { font-family: "Clash Display", system-ui, sans-serif; font-weight: 700; font-size: 1.4rem; color: #fff; text-decoration: none; }
+    .logo { font-family: "Clash Display", system-ui, sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--ink); text-decoration: none; }
     .nav ul { display: flex; gap: 1.75rem; list-style: none; }
-    .nav ul a { color: #fff; text-decoration: none; font-weight: 500; opacity: .9; }
-    .nav ul a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+    .nav ul a { color: var(--ink); text-decoration: none; font-weight: 500; }
+    .nav ul a:hover { color: var(--senja); text-decoration: underline; text-underline-offset: 4px; }
 
-    /* Hero */
-    .hero {
-      position: relative; min-height: 92vh; display: grid; align-items: center;
-      color: #fff; overflow: hidden;
+    /* Hero: teks kiri, gambar kanan yang menjorok ke section berikutnya */
+    .hero { position: relative; background: var(--sand); padding: 8rem 0 0; }
+    .hero__grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center;
     }
-    .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .hero::after {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(90deg, rgba(26,26,26,.78) 0%, rgba(26,26,26,.35) 55%, rgba(26,26,26,0) 100%);
+    .hero__content { text-align: left; max-width: 520px; padding-bottom: 6rem; }
+    .eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: .8rem; font-weight: 600; color: var(--senja); }
+    .hero h1 { font-size: clamp(2.6rem, 5.2vw, 4rem); margin: .75rem 0 1rem; }
+    .hero p { font-size: 1.15rem; color: var(--ink-soft); margin-bottom: 2rem; }
+    .hero__media {
+      position: relative; z-index: 2;
+      margin-bottom: -6rem;            /* menumpuk ke section Menu */
     }
-    .hero__content { position: relative; z-index: 1; max-width: 560px; padding: 6rem 0 4rem; }
-    .eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: .8rem; font-weight: 600; color: var(--amber); }
-    .hero h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); margin: .75rem 0 1rem; }
-    .hero p { font-size: 1.15rem; opacity: .92; margin-bottom: 2rem; }
+    .hero__media::before {             /* blok oranye di belakang gambar */
+      content: ""; position: absolute; inset: 1.5rem -1.5rem -1.5rem 1.5rem;
+      background: var(--senja); border-radius: 28px; z-index: -1;
+    }
+    .hero__img {
+      width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 28px;
+      box-shadow: 0 30px 60px -20px rgba(26,26,26,.35);
+    }
+    .hero + section { padding-top: calc(5.5rem + 6rem); }
     .btns { display: flex; gap: .9rem; flex-wrap: wrap; }
     .btn {
       display: inline-block; padding: .85rem 1.6rem; border-radius: 999px;
@@ -67,8 +74,8 @@
     .btn:hover { transform: translateY(-2px); }
     .btn--primary { background: var(--senja); color: #fff; }
     .btn--primary:hover { background: var(--senja-dark); }
-    .btn--ghost { border: 1.5px solid rgba(255,255,255,.7); color: #fff; }
-    .btn--ghost:hover { background: rgba(255,255,255,.12); }
+    .btn--ghost { border: 1.5px solid var(--ink); color: var(--ink); }
+    .btn--ghost:hover { background: var(--ink); color: #fff; }
 
     /* Sections */
     section { padding: 5.5rem 0; }
@@ -115,7 +122,13 @@
 
     @media (max-width: 760px) {
       .nav ul { display: none; }
-      .hero::after { background: linear-gradient(180deg, rgba(26,26,26,.55), rgba(26,26,26,.8)); }
+      .hero { padding-top: 6rem; }
+      .hero__grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .hero__content { padding-bottom: 0; }
+      .hero__media { margin: 0 1.5rem -4rem 0; }
+      .hero__media::before { inset: 1rem -1rem -1rem 1rem; }
+      .hero__img { aspect-ratio: 4 / 3; }
+      .hero + section { padding-top: calc(4rem + 4rem); }
       .contact__grid { grid-template-columns: 1fr; }
       section { padding: 4rem 0; }
     }
@@ -142,8 +155,7 @@
   <main>
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
-      <img class="hero__img" src="assets/hero.svg" alt="Secangkir kopi hangat dengan latar langit senja dan perbukitan Bandung">
-      <div class="wrap">
+      <div class="wrap hero__grid">
         <div class="hero__content">
           <span class="eyebrow">Kedai kopi kecil · Bandung</span>
           <h1 id="hero-title">Secangkir hangat untuk menutup hari.</h1>
@@ -152,6 +164,9 @@
             <a href="#menu" class="btn btn--primary">Lihat Menu</a>
             <a href="#kontak" class="btn btn--ghost">Kunjungi Kami</a>
           </div>
+        </div>
+        <div class="hero__media">
+          <img class="hero__img" src="assets/hero.svg" alt="Secangkir kopi hangat dengan latar langit senja dan perbukitan Bandung">
         </div>
       </div>
     </section>
