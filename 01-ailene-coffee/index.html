@@ -568,6 +568,8 @@
              Gambar masih placeholder (div.menu-gambar); saat foto asli sudah ada,
              tambahkan field foto di JSON lalu render <img class="menu-gambar" src="..." alt="Nama menu"> -->
         <ul class="menu-grid" id="daftar-menu"></ul>
+        <!-- Status muat menu: dimunculkan oleh script (tetap hidden kalau JavaScript mati) -->
+        <p class="menu-status" id="status-menu" role="status" aria-live="polite" hidden></p>
         <noscript><p class="menu-status">Aktifkan JavaScript untuk melihat menu, atau tanya menu kami lewat WhatsApp 0812-0000-0000.</p></noscript>
 
         <div class="menu-lengkap">
@@ -837,11 +839,32 @@
       function formatRupiah(angka) {
         return 'Rp ' + Number(angka).toLocaleString('id-ID');
       }
-      fetch('data/menus.json')
+      var statusMenu = document.getElementById('status-menu');
+      function tampilkanStatus(teks) {
+        statusMenu.textContent = teks;
+        statusMenu.hidden = false;
+      }
+      function tampilkanGagal() {
+        statusMenu.textContent = 'Maaf, menu belum bisa dimuat. Coba muat ulang halaman, atau tanya menu kami lewat ';
+        var tautan = buatEl('a', '', 'WhatsApp 0812-0000-0000');
+        tautan.href = 'https://wa.me/6281200000000';
+        tautan.target = '_blank';
+        tautan.rel = 'noopener';
+        statusMenu.appendChild(tautan);
+        statusMenu.appendChild(document.createTextNode('.'));
+        statusMenu.hidden = false;
+      }
+
+      tampilkanStatus('Menu sedang dimuat…');
+      fetch('data/menu.json')
         .then(function (res) {
-          return res.ok ? res.json() : {};
+          if (!res.ok) throw new Error('Gagal memuat menu: HTTP ' + res.status);
+          return res.json();
         })
         .then(function (data) {
+          if (!data || !Array.isArray(data.menu) || data.menu.length === 0) {
+            throw new Error('Format data menu tidak sesuai');
+          }
           var kartu = data.menu.map(function (item) {
             var li = buatEl('li', 'menu-item');
             var jenis = String(item.kategori).toLowerCase() === 'kopi' ? 'kopi' : 'makanan';
@@ -857,6 +880,12 @@
             return li;
           });
           kartu.forEach(function (li) { daftarMenu.appendChild(li); });
+          statusMenu.hidden = true;
+          statusMenu.textContent = '';
+        })
+        .catch(function (err) {
+          console.error(err);
+          tampilkanGagal();
         });
 
       // Section muncul pelan saat di-scroll
