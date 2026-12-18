@@ -1,0 +1,4 @@
+# Abaikan semua file di folder proyek, kecuali index.html.
+# (.git, SPEC.md, wrangler.jsonc, dll. tidak ikut diunggah.)
+*
+!index.html

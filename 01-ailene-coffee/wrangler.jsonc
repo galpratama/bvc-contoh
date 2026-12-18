@@ -1,0 +1,10 @@
+{
+  // Landing page Ailene Coffee: hanya aset statis, tanpa kode Worker.
+  "name": "ailene-coffee",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    // Folder proyek dipakai langsung sebagai folder aset.
+    // File yang diunggah dibatasi oleh .assetsignore: hanya index.html.
+    "directory": "./"
+  }
+}
