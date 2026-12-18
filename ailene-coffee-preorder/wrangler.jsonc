@@ -1,0 +1,25 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "ailene-coffee",
+	"compatibility_date": "2026-12-16",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference: service harus sama dengan "name" di atas.
+			// https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "ailene-coffee"
+		}
+	],
+	// Incremental cache R2 (NEXT_INC_CACHE_R2_BUCKET) sengaja ditunda:
+	// halaman proyek ini kebanyakan dinamis. Lihat docs/setup-guide.md bagian 7.
+	"images": {
+		// https://opennext.js.org/cloudflare/howtos/image
+		"binding": "IMAGES"
+	}
+}

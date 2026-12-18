@@ -16,37 +16,64 @@ Beberapa item bergantung pada pertanyaan terbuka di PRD bagian 11. Asumsi yang d
   - `npm run build` sukses tanpa error.
   - `git status` tidak menampilkan `.env.local`.
 
-[ ] 2. Setup deploy Cloudflare Workers (OpenNext)
+[x] 2. Setup deploy Cloudflare Workers (OpenNext)
 - **Cakupan:** Tambahkan `@opennextjs/cloudflare` dan `wrangler`, lalu buat `wrangler.jsonc`, `public/_headers`, `.dev.vars`, dan script `preview`/`deploy` (setup-guide bagian 7). Deploy halaman kosong lebih dulu supaya masalah deploy ketahuan sejak awal.
 - **Cek:**
   - `npm run preview` menampilkan halaman yang sama dengan `npm run dev`.
   - `npm run deploy` sukses dan URL `*.workers.dev` bisa dibuka dari HP.
+- **Status (18 Des 2026):** `npm run preview` lolos (curl `/` = 200, isi sama dengan `npm run dev`, aset `/_next/static/*` ber-header `immutable`), dan `wrangler deploy --dry-run` sukses.
+- **Belum dicek** (belum ada akun Cloudflare):
+  - `npm run deploy` sungguhan.
+  - Membuka URL `*.workers.dev` dari HP.
 
-[ ] 3. Skema database: tabel dan data menu
+[x] 3. Skema database: tabel dan data menu
 - **Cakupan:** Buat migration SQL untuk `menu_items`, `orders`, dan `order_items` sesuai PRD bagian 9. Status pesanan pakai enum `baru` / `disiapkan` / `selesai`. `jumlah` minimal 1. Harga disimpan sebagai integer Rupiah. Siapkan seed menu awal.
 - **Cek:**
   - Migration jalan dari database kosong tanpa error.
   - Tabel terlihat di Supabase Table Editor dan seed menu terisi.
   - Insert `order_items` dengan `jumlah = 0` ditolak.
   - Insert `orders` dengan status di luar enum ditolak.
+- **Status (18 Des 2026):** `supabase db reset` sukses dari database kosong (migration + seed, 7 menu terisi). Test pgTAP `supabase/tests/03_skema_test.sql` lolos 17/17, termasuk `jumlah = 0` ditolak dan status di luar enum ditolak.
+  - Catatan: `supabase test db` tidak menemukan file test karena Docker di mesin ini (DinD) tidak berbagi filesystem untuk bind mount. Test dijalankan lewat `docker exec -i supabase_db_ailene-coffee-preorder psql -U postgres < supabase/tests/03_skema_test.sql`.
+- **Belum dicek:**
+  - Tabel dan seed terlihat di Supabase Table Editor (Studio tidak berjalan di stack lokal). Isi tabel sudah dicek lewat `psql`.
+  - `supabase test db` sendiri (lihat catatan di atas).
 
-[ ] 4. Skema database: batas 5 pesanan per slot
+[x] 4. Skema database: batas 5 pesanan per slot
 - **Cakupan:** Buat fungsi Postgres (RPC) `create_order` yang memeriksa kuota slot dan menyimpan `orders` beserta `order_items` dalam satu transaksi. Kuota dijaga dengan lock atau constraint supaya aman saat banyak pesanan masuk bersamaan (PRD bagian 8). Harga diambil dari `menu_items` di dalam fungsi, bukan dari input klien. Nomor pesanan dibuat di sini.
 - **Cek:**
   - Pesanan ke-6 untuk slot yang sama ditolak dengan error yang bisa dikenali (misalnya kode `slot_penuh`).
   - Uji konkuren: kirim 10 pesanan paralel ke slot kosong, hasilnya tepat 5 tersimpan.
   - `total_harga` dan `harga_saat_pesan` sesuai harga di database, walaupun klien mengirim harga palsu.
   - Kalau satu `menu_item_id` tidak valid, seluruh pesanan batal dan tidak ada baris `orders` yatim.
+- **Status (18 Des 2026):** Migration `20261218160000_create_order_kuota_slot.sql` lolos `supabase db reset`. Kuota dijaga trigger di `orders` (advisory lock per slot + hitung), jadi insert langsung dan pemindahan slot juga ikut dibatasi. Nomor pesanan harian `A-001`, `A-002`, dan seterusnya. Kode error: `slot_penuh`, `menu_tidak_valid`, `item_tidak_valid` (errcode `P0001`, HTTP 400).
+  - Test pgTAP `supabase/tests/04_create_order_test.sql` lolos 27/27: pesanan ke-6 ditolak `slot_penuh`, harga palsu diabaikan, menu tidak valid membatalkan seluruh pesanan tanpa `orders` yatim. Test 03 tetap lolos 17/17.
+  - Uji konkuren `node --env-file=.env.local scripts/uji-konkuren-slot.mjs <slot> <n>` lewat REST dengan publishable key: 10 paralel menghasilkan tepat 5 tersimpan (diulang di 3 slot), 40 paralel juga 5 tersimpan. Jumlah baris dicek lewat psql.
+  - Belum termasuk: menolak slot yang sudah lewat (pasang di item 13 dengan aturan item 6), normalisasi nomor WA (item 12), anti-spam (item 16).
+- **Belum dicek:**
+  - `supabase test db` sendiri (masalah bind mount DinD yang sama dengan item 3). Test dijalankan lewat `docker exec ... psql`.
+  - Kuota di project Supabase cloud (belum ada project cloud). Uji konkuren baru dijalankan ke stack lokal.
 
-[ ] 5. Row Level Security
+[x] 5. Row Level Security
 - **Cakupan:** Aktifkan RLS di ketiga tabel. `anon` hanya boleh membaca `menu_items` yang tersedia dan memanggil `create_order`. Hanya Rina (`authenticated`) yang boleh membaca `orders`/`order_items` dan mengubah status.
 - **Cek:**
   - Dengan publishable key tanpa login, `select` ke `orders` mengembalikan 0 baris.
   - Dengan publishable key tanpa login, `update`/`delete` ke `orders` gagal.
   - Dengan publishable key tanpa login, `create_order` berhasil.
   - Setelah login sebagai Rina, `select` ke `orders` mengembalikan data.
+- **Status (18 Des 2026):** Migration `20261218170000_rls_policy.sql` lolos `supabase db reset`.
+  - "Rina" = user yang terdaftar di tabel `admin_users` (diperiksa fungsi `is_admin()`), bukan sembarang `authenticated`. User lain yang berhasil login tetap mendapat 0 baris. Ini sudah dibuktikan dengan user yang mendaftar sebelum signup dimatikan.
+  - Grant default Supabase dipersempit. anon dan authenticated hanya punya `select` di `menu_items`/`orders`/`order_items`, plus `update (status)` di `orders` untuk authenticated. Tidak ada insert/delete dari klien, dan insert hanya lewat `create_order`. `nomor_pesanan_harian` dan `admin_users` tertutup.
+  - `[auth] enable_signup = false` di `supabase/config.toml`. `[auth.email] enable_signup` sengaja tetap `true`, karena kalau `false`, CLI mematikan login email juga.
+  - Test pgTAP `supabase/tests/05_rls_test.sql` lolos 36/36 (anon, authenticated non-admin, admin). Test 03 (17/17) dan 04 (27/27) tetap lolos.
+  - Uji REST `ADMIN_EMAIL=... ADMIN_PASSWORD=... node --env-file=.env.local scripts/uji-rls.mjs` lolos 14/14. Hasilnya: anon `select orders` = `[]`, `PATCH`/`DELETE`/`POST` ke orders = 401 `42501`, `create_order` = 200. Setelah login admin, orders dan order_items terbaca dan update status = 200. Update `total_harga` dan delete = 403. Signup publik = 422 `signup_disabled`.
+  - Uji konkuren item 4 tetap tepat 5 tersimpan.
+  - Mendaftarkan Rina sebagai admin (item 8): `insert into public.admin_users (user_id) select id from auth.users where email = '<email Rina>';`
+- **Belum dicek:**
+  - Penerapan ke project Supabase cloud dan mematikan "Allow new users to sign up" di dashboard (belum ada project cloud).
+  - `supabase test db` sendiri (masalah bind mount DinD yang sama dengan item 3). Test dijalankan lewat `docker exec ... psql`.
 
-[ ] 6. Utilitas zona waktu dan slot
+[x] 6. Utilitas zona waktu dan slot
 - **Cakupan:** Fungsi untuk tanggal hari ini (Asia/Jakarta), daftar slot 15 menit, dan penanda apakah slot sudah lewat. Semua perhitungan eksplisit dalam WIB, tidak bergantung zona waktu server (Cloudflare berjalan di UTC).
   - **Asumsi:** slot terakhir 10.45 (16 slot). Slot sudah lewat kalau jamnya ≤ waktu sekarang + 15 menit (PRD bagian 11 no. 1-2).
 - **Cek (unit test):**
@@ -54,17 +81,40 @@ Beberapa item bergantung pada pertanyaan terbuka di PRD bagian 11. Asumsi yang d
   - Pukul 23.30 UTC dihitung sebagai tanggal berikutnya di WIB.
   - Pukul 08.05 WIB, slot 08.15 ke bawah tertutup dan 08.30 masih terbuka.
   - Test tetap lolos dengan `TZ=UTC` maupun `TZ=Asia/Jakarta`.
+- **Status (18 Des 2026):** `lib/waktu.ts` berisi `tanggalHariIniWIB`, `menitSekarangWIB`, `daftarSlot`, `slotSudahLewat`, `slotHariIni`, `slotValid`, dan `formatJamSlot`. WIB dihitung dengan offset tetap UTC+7 (Indonesia tanpa DST), tidak bergantung TZ proses. Format slot `HH:MM` sama dengan `to_char(jam_slot,'HH24:MI')` di `create_order`, dan rentangnya sama dengan constraint `orders_jam_slot_valid`.
+  - Test `lib/waktu.test.ts` (runner bawaan `node:test`, tanpa dependensi baru) lolos 10/10 di `TZ=UTC`, `TZ=Asia/Jakarta`, dan `TZ=America/Los_Angeles`. Jalankan dengan `npm test`, atau `npm run test:tz` untuk UTC dan Jakarta sekaligus. Cakupannya: 16 slot, 23.30 UTC dihitung sebagai tanggal berikutnya, batas tengah malam WIB 17.00 UTC, 08.05 WIB (≤ 08.15 tertutup, 08.30 terbuka), batas inklusif, dan pembanding dengan `Intl` Asia/Jakarta.
+  - Mutation test: implementasi naif `getHours()` lolos di `TZ=Asia/Jakarta` tetapi gagal 4 test di `TZ=UTC`. Karena itu test wajib dijalankan di kedua TZ.
+  - `tsconfig.json` diberi `allowImportingTsExtensions` supaya test bisa mengimpor `./waktu.ts`. `npm run lint` dan `npm run build` (termasuk typecheck) sukses.
+  - Belum dipakai: penolakan slot lewat di server (item 13) dan tampilan slot (item 11).
+- **Belum dicek:** tidak ada. Semua poin Cek berupa unit test dan sudah lolos. Perilaku WIB di URL produksi dicek di item 21.
 
 ## Autentikasi
 
-[ ] 7. Client Supabase dan proxy sesi
+[x] 7. Client Supabase dan proxy sesi
 - **Cakupan:** Buat `lib/supabase/client.ts`, `lib/supabase/server.ts`, `lib/supabase/proxy.ts`, dan `proxy.ts` (setup-guide bagian 5). Halaman di `/admin` wajib login, halaman pelanggan tetap publik.
 - **Cek:**
   - Membuka `/admin` tanpa login mengarah ke `/login`.
   - `/` (halaman pesan) bisa dibuka tanpa login.
   - Request ke file statis (`/_next/static/...`, gambar) tidak melewati proxy (lihat log atau network tab).
+- **Status (18 Des 2026):** Keempat file dibuat sesuai setup-guide bagian 5, dan API-nya sudah dicocokkan dengan `@supabase/ssr` 0.12.7 serta dokumentasi proxy Next 16.5.2. Build menampilkan `ƒ Proxy (Middleware)` (runtime nodejs). Ada tiga penyesuaian dari guide:
+  - Path dicocokkan lewat `butuhLogin()`: `/admin` atau `/admin/...`. Akibatnya `/administrasi` tidak ikut terkunci.
+  - Respons redirect ke `/login` membawa cookie dan header cache dari `supabaseResponse`.
+  - Matcher juga mengecualikan `.ico` dan `.avif`.
+  - Uji HTTP `BASE_URL=... UJI_EMAIL=... UJI_PASSWORD=... node --env-file=.env.local scripts/uji-proxy-sesi.mjs` lolos 11/11 di `npm run dev` dan di `npm run preview` (runtime Workers). Yang dicek:
+    - Tanpa login: `/admin`, `/admin/pesanan`, dan `/admin?x=1` = 307 ke `/login`, `/` = 200.
+    - Cookie sesi palsu tetap diarahkan ke `/login`.
+    - Dengan login, `/admin` tidak di-redirect. Hasilnya 404 karena halaman `/admin` baru dibuat di item 8.
+    - Sesi dengan access token kedaluwarsa disegarkan proxy: ada `Set-Cookie` baru dan header `cache-control: private, no-cache, no-store`.
+  - User uji sementara dibuat lewat Auth admin API lokal, lalu dihapus. Proxy hanya memeriksa status login, bukan admin.
+  - File statis: regex matcher dari `.next/server/functions-config-manifest.json` diuji terhadap 11 path. `/`, `/admin`, dan `/login` lewat proxy. `/_next/static/*`, `/_next/image`, `/favicon.ico`, `*.png`, `*.webp`, dan `*.svg` tidak lewat proxy. Dengan `console.log` sementara di proxy (sudah dihapus), log dev dan preview hanya memuat path halaman, bukan aset JS atau favicon. Di preview, aset `/_next/static` tetap 200 dengan header `immutable`.
+  - OpenNext memberi peringatan "Node.js middleware support is experimental in cloudflare" saat build preview. Ini sesuai catatan setup-guide bagian 7. `wrangler deploy --dry-run` sukses, dan `npm run lint` serta `npm run test:tz` tetap lolos.
+  - `/login` masih 404 sampai item 8.
+- **Belum dicek:**
+  - Network tab browser. Tidak ada browser, jadi diganti log proxy dan uji regex matcher.
+  - Perilaku proxy di URL `*.workers.dev` dan dari HP (belum ada akun Cloudflare).
+  - Sesi bertahan lebih dari 1 jam di produksi (item 21).
 
-[ ] 8. Halaman login dan logout Rina
+[x] 8. Halaman login dan logout Rina
 - **Cakupan:** Buat akun Rina di dashboard Supabase dan matikan pendaftaran publik. Buat halaman `/login` (email + kata sandi) dengan Server Action, tombol logout, dan pesan error dalam Bahasa Indonesia (PRD R-1).
 - **Cek:**
   - Login dengan kredensial benar masuk ke `/admin`.
@@ -73,97 +123,491 @@ Beberapa item bergantung pada pertanyaan terbuka di PRD bagian 11. Asumsi yang d
   - Halaman `/admin` sendiri memeriksa `getClaims()`, jadi tetap terlindungi walaupun proxy dimatikan sementara.
   - Sesi bertahan setelah browser ditutup lalu dibuka lagi.
   - Semua cek di atas juga lolos di `npm run preview` (runtime Workers).
+- **Status (18 Des 2026):**
+  - Akun Rina lokal (`rina@ailene.test`) dibuat dengan `ADMIN_EMAIL=... ADMIN_PASSWORD=... SUPABASE_SECRET_KEY=... node --env-file=.env.local scripts/buat-akun-admin.mjs`. Script ini pengganti langkah dashboard dan idempoten: membuat user terkonfirmasi lalu mendaftarkannya ke `admin_users`. Kata sandi dan secret key tidak disimpan di repo.
+    - Secret key lokal adalah key bawaan Supabase CLI, karena `supabase status` butuh binary `docker` yang tidak ada di mesin ini.
+  - Signup publik tetap mati: `POST /auth/v1/signup` = 422 `signup_disabled` (dari item 5).
+  - `app/login`:
+    - Form `useActionState` dengan Server Action `login`. Field kosong ditolak di server tanpa memanggil Supabase.
+    - `invalid_credentials` → "Email atau kata sandi salah.", error lain → "Gagal masuk. Coba lagi sebentar lagi.". Email tetap terisi setelah error.
+    - Kalau sudah login, `/login` diarahkan ke `/admin`.
+  - `app/admin`:
+    - `getClaims()` di halaman, lalu `rpc('is_admin')`. User yang login tapi bukan admin melihat "Akun ini tidak punya akses ke halaman pesanan.".
+    - Tombol Keluar menjalankan Server Action `logout` (`signOut({ scope: 'local' })`, supaya logout di HP tidak mengeluarkan tablet kasir).
+    - Isi daftar pesanan menyusul di item 17.
+  - Uji HTTP `BASE_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... [SUPABASE_SECRET_KEY=...] node --env-file=.env.local scripts/uji-login.mjs` lolos 13/13 di `npm run dev` dan di `npm run preview`.
+    - Server Action dikirim seperti form tanpa JS (hidden input `$ACTION_*`).
+    - Kata sandi salah: 200, pesan error tampil, tanpa cookie sesi.
+    - Login benar: 303 ke `/admin`, `/admin` = 200 berisi tombol Keluar.
+    - Logout: 303 ke `/login` dan cookie dihapus. Setelah itu `/admin` = 307 ke `/login`, dan refresh token lama ditolak.
+    - User non-admin sementara (dibuat lalu dihapus) melihat pesan tidak punya akses.
+  - Sesi persisten: cookie `sb-*-auth-token` ber-`Max-Age` 34560000 (400 hari, default `@supabase/ssr`), jadi bukan cookie sesi yang hilang saat browser ditutup.
+  - Proxy dimatikan (`proxy.ts` sementara dipindah, lalu dikembalikan tanpa diff): `/admin` tanpa cookie dan dengan cookie palsu tetap 307 ke `/login` dari `getClaims()` di halaman, dan `uji-login.mjs` tetap 13/13.
+  - `scripts/uji-proxy-sesi.mjs` (item 7) kini juga mengecek `/admin` setelah login = 200, dan lolos 12/12 di dev dan preview.
+  - `npm run lint`, `npm run test:tz` (10/10 di dua TZ), `npm run build` (`ƒ /admin`, `ƒ /login`), dan `wrangler deploy --dry-run` sukses. Secret key tidak ada di bundle. `sb_secret_` hanya muncul sebagai pengecekan prefix di kode supabase-js sisi server, dan tidak ada sama sekali di aset klien.
+  - Catatan: setelah logout, access token yang telanjur tersalin tetap lolos `getClaims()` sampai kedaluwarsa (default 1 jam), karena verifikasi JWT dilakukan lokal. Ini perilaku normal Supabase.
+- **Belum dicek:**
+  - Membuat akun Rina dan mematikan "Allow new users to sign up" di dashboard Supabase cloud (belum ada project cloud).
+  - Login dan logout di browser sungguhan dan di HP. Diganti uji HTTP form tanpa JS, jadi jalur `useActionState` dengan JavaScript (tombol "Memproses…") belum dilihat langsung.
+  - Menutup lalu membuka browser sungguhan. Diganti cek `Max-Age` cookie.
+  - URL `*.workers.dev` (belum ada akun Cloudflare).
 
 ## Fitur pelanggan: memesan
 
-[ ] 9. Daftar menu
+[x] 9. Daftar menu
 - **Cakupan:** Halaman `/` menampilkan menu yang `tersedia = true`, urut `urutan_tampil`, dengan harga format Rupiah, tanpa login (PRD P-1). Tampilan mobile-first.
 - **Cek:**
   - Semua menu tersedia tampil sesuai urutan, harga tertulis seperti `Rp25.000`.
   - Item dengan `tersedia = false` tidak muncul.
   - Di lebar 375px tidak ada scroll horizontal.
+- **Status (18 Des 2026):**
+  - `lib/rupiah.ts`: `formatRupiah()` menghasilkan `Rp25.000` (tanpa spasi, titik ribuan). Fungsi ini sengaja tidak memakai `Intl`, karena `id-ID`/IDR menghasilkan `Rp 25.000` dengan NBSP dan bergantung pada ICU runtime. Harga bukan integer atau negatif ditolak. Test `lib/rupiah.test.ts` ikut `npm test`, dan `npm run test:tz` lolos 14/14 di kedua TZ.
+  - `lib/menu.ts`: `ambilMenuTersedia()` urut `urutan_tampil` lalu `id`. Filter `.eq('tersedia', true)` ditulis eksplisit, karena policy RLS `menu_items_select` mengizinkan admin membaca semua menu. Tanpa filter ini, Rina yang membuka `/` sambil login akan melihat menu yang habis. Mutation test (filter dihapus sementara) membuktikan uji di bawah menangkap kasus ini: 7 menu tampil, bukan 6.
+  - `app/page.tsx`: Server Component dinamis (`ƒ /`), jadi perubahan stok langsung terlihat. Kontainer `max-w-md px-4` tanpa lebar tetap. Nama memakai `min-w-0 break-words`, harga memakai `shrink-0 whitespace-nowrap`. Ada pesan "Menu belum tersedia." untuk menu kosong dan "Menu belum bisa dimuat…" kalau query gagal (detail error hanya di log server).
+  - Uji HTTP `BASE_URL=... [ADMIN_EMAIL=... ADMIN_PASSWORD=...] node --env-file=.env.local scripts/uji-menu.mjs` lolos 15/15 di `npm run dev` dan `npm run preview`. Yang dicek:
+    - Isi `/` cocok dengan database: urutan, nama, dan harga `Rp…`, termasuk Kopi Susu = `Rp25.000`. Tidak ada `Rp ` dengan spasi, dan meta viewport ada.
+    - Item yang diubah ke `tersedia = false` lewat psql hilang, untuk anon maupun Rina yang login.
+    - Mengubah `urutan_tampil` memindahkan menu ke paling atas.
+    - Nama panjang dengan `&` tampil utuh dengan kelas pembungkus yang benar.
+    - Semua perubahan `menu_items` dikembalikan, dan ini ikut dicek di akhir uji.
+  - Uji sebagai Rina memakai admin sementara (dibuat dengan `buat-akun-admin.mjs`, lalu dihapus), karena kata sandi Rina tidak disimpan.
+  - Script memanggil `docker exec`. Di mesin ini binary `docker` ada di `~/.local/bin`, jadi PATH perlu ditambah `~/.local/bin`.
+  - Regresi: `uji-login.mjs` dan `uji-proxy-sesi.mjs` tetap lolos di dev dan preview. `npm run lint`, `npm run build`, dan `wrangler deploy --dry-run` sukses.
+- **Belum dicek:**
+  - Lebar 375px di browser atau HP sungguhan (tidak ada browser). Diganti review kelas CSS dan uji nama menu panjang.
+  - URL `*.workers.dev` (belum ada akun Cloudflare).
 
-[ ] 10. Pilih item dan jumlah
+[x] 10. Pilih item dan jumlah
 - **Cakupan:** Tombol tambah/kurang per item, jumlah minimal 1 kalau item dipilih, dan total harga berjalan (PRD P-2).
 - **Cek:**
   - Memilih 2 Kopi Susu (Rp25.000) dan 1 Americano (Rp20.000) menampilkan total Rp70.000.
   - Mengurangi jumlah di bawah 1 menghapus item dari pesanan, bukan menjadi 0 atau negatif.
   - Tombol lanjut nonaktif kalau belum ada item.
+- **Status (18 Des 2026):**
+  - `lib/keranjang.ts`: logika keranjang murni tanpa React: `tambah`, `kurang`, `totalHarga`, `jumlahItem`, `bisaLanjut`, dan `keItemsRpc` (format `p_items` `create_order`, untuk item 13). Keranjang hanya menyimpan item dengan jumlah ≥ 1. `kurang` dari 1 menghapus key-nya, jadi tidak pernah ada 0 atau negatif. Fungsinya immutable. Total hanya untuk tampilan, karena harga final tetap dihitung `create_order` dari `menu_items`.
+    - **Asumsi:** `MAKS_PER_ITEM = 20` (tombol `+` nonaktif di 20). Database menerima 1–9999, dan PRD bagian 11 no. 7 masih terbuka. Ubah konstanta ini kalau jawabannya berbeda.
+  - `app/pilih-menu.tsx` (Client Component) menerima `menu` dari `app/page.tsx`, yang tetap mengambil data di server.
+    - Tiap item punya tombol "Tambah". Setelah dipilih, tombol berganti menjadi `−` / jumlah / `+`. Label `−` adalah "Hapus …" saat jumlah 1 dan "Kurangi …" saat lebih.
+    - Tombol 44px dengan `aria-label`. Jumlah memakai `<output aria-live>`.
+    - Bar bawah `sticky` berisi jumlah item, total `Rp…`, dan tombol "Lanjut" yang `disabled` selama keranjang kosong.
+    - Susunan `<li data-menu-id>` (span nama lalu span harga, kelas pembungkus sama) dipertahankan, jadi `uji-menu.mjs` tetap berlaku.
+  - Test `lib/keranjang.test.ts` lolos 9/9 di dalam `npm run test:tz` (23/23 di UTC dan Jakarta). Cakupannya: 2 Kopi Susu + 1 Americano = `Rp70.000`, kurang dari 1 menghapus item, urutan tambah/kurang acak tanpa jumlah ≤ 0, `bisaLanjut` false saat kosong dan setelah item terakhir dihapus, batas 20, input tidak diubah, dan id di luar menu diabaikan.
+    - Mutation test: `kurang` yang membiarkan jumlah 0 membuat 2 test gagal.
+  - Uji klik tanpa browser (sekali pakai, tidak disimpan di repo): `pilih-menu.tsx` dibundel esbuild dengan `useState` tiruan, lalu `onClick` tombol dipanggil langsung. Hasilnya lolos 7/7:
+    - Awal `Rp0` dan Lanjut nonaktif.
+    - 2 Kopi Susu + 1 Americano = `Rp70.000` dan Lanjut aktif.
+    - Americano dikurangi dari 1 kembali ke tombol Tambah, tanpa tombol kurang.
+    - Semua dikurangi habis: `Rp0` dan Lanjut nonaktif lagi.
+    - Batas 20.
+  - HTML SSR `/` di `npm run dev` dan `npm run preview`: 7 tombol "Tambah …", total `Rp0`, tombol Lanjut ber-atribut `disabled`, belum ada tombol kurang.
+  - Regresi (admin sementara dibuat dengan `buat-akun-admin.mjs`, lalu dihapus): `uji-menu.mjs`, `uji-login.mjs`, dan `uji-proxy-sesi.mjs` lolos di dev dan preview.
+  - `npm run lint`, `npm run build` (`ƒ /`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di aset klien.
+  - Tombol Lanjut belum melakukan apa-apa, dan disambungkan ke pilihan slot di item 11.
+- **Belum dicek:**
+  - Mengetuk tombol di browser atau HP sungguhan, termasuk hydration dan tampilan bar `sticky` di 375px (tidak ada browser). Diganti unit test, uji klik dengan `useState` tiruan, dan HTML SSR.
+  - URL `*.workers.dev` (belum ada akun Cloudflare).
 
-[ ] 11. Pilih slot ambil
+[x] 11. Pilih slot ambil
 - **Cakupan:** Daftar slot hari ini dari utilitas item 6, ditambah jumlah pesanan per slot dari database. Slot penuh atau sudah lewat tampil nonaktif dengan label yang jelas. Pilihan hanya satu slot (PRD P-3, P-4, P-5).
 - **Cek:**
   - Isi satu slot dengan 5 pesanan lewat SQL, lalu slot itu tampil "Penuh" dan tidak bisa dipilih.
   - Slot yang sudah lewat tampil nonaktif. Uji dengan memalsukan jam di test atau menjalankan pagi hari.
   - Memilih slot lain mengganti pilihan sebelumnya.
   - Kalau semua slot habis, tampil pesan "Pre-order hari ini sudah tutup".
+- **Status (18 Des 2026):**
+  - Migration `20261218180000_slot_terisi_hari_ini.sql`: RPC `slot_terisi_hari_ini()` (security definer, tanpa parameter) mengembalikan `{tanggal, kuota, terisi: {"HH:MM": n}}` untuk hari ini WIB. Fungsi ini perlu karena RLS item 5 membuat anon membaca 0 baris `orders`. Hasilnya hanya angka, tanpa nama/WA, dan kuota diambil dari `kuota_per_slot()`. Diterapkan dengan `supabase migration up`.
+  - Test pgTAP `supabase/tests/11_slot_terisi_test.sql` lolos 13/13: anon dan authenticated bisa memanggil, hanya pesanan hari ini yang dihitung (pesanan kemarin tidak), slot berisi 5 = 5, tanpa data pribadi, pesanan dari `create_order` ikut terhitung. Test 04 (27/27) dan 05 (36/36) tetap lolos.
+  - `lib/slot.ts`: `statusSlotHariIni(terisi, kuota, now)` (status `tersedia` / `penuh` / `lewat`, prioritas lewat > penuh), `preorderTutup`, `pilihanBerlaku` (membuang pilihan yang jadi penuh/lewat setelah data diperbarui), dan `ambilSlotTerisi` (memvalidasi bentuk hasil RPC). Test `lib/slot.test.ts` dengan jam palsu lolos 10/10, dan `npm run test:tz` 33/33 di UTC dan Jakarta. Cakupannya: 5 pesanan = penuh, 08.05 WIB (≤ 08.15 lewat), 01.05 UTC = 08.05 WIB, 10.31 WIB semua lewat = tutup, semua slot terbuka penuh = tutup, 00.30 WIB buka lagi.
+    - Mutation test: menukar prioritas penuh/lewat membuat 1 test gagal, `pilihanBerlaku` yang tidak menyaring membuat 2 test gagal.
+  - `app/page.tsx` mengambil menu dan slot paralel, lalu menghitung status di server per request. Kalau RPC gagal, `slots = null` dan muncul "Jam ambil belum bisa dimuat…" (slot tidak dianggap kosong). Kalau semua slot penuh/lewat, muncul "Pre-order hari ini sudah tutup. Silakan pesan lagi besok." dan tombol Tambah serta Lanjut nonaktif.
+  - `app/pilih-menu.tsx` sekarang dua langkah. "Lanjut" membuka langkah jam ambil dan memanggil `router.refresh()` (state keranjang tetap, sesuai dokumentasi Next 16.5) supaya angka terisi/lewat segar. Langkah slot berisi ringkasan keranjang, tombol "Ubah pesanan", dan `app/pilih-slot.tsx`. Tombol "Lanjut" di langkah slot nonaktif sampai ada slot terpilih, dan baru disambungkan ke form di item 12.
+  - `app/pilih-slot.tsx`: satu grup radio `name="jam_slot"` (16 slot, grid 4 kolom). Label `08.30` dengan keterangan "Sisa n" / "Penuh" / "Sudah lewat". Slot yang tidak tersedia `disabled`.
+  - Uji HTTP `BASE_URL=... node --env-file=.env.local scripts/uji-slot.mjs` lolos 13/13 di `npm run dev` dan `npm run preview`. Script mengisi slot kosong terakhir dengan 5 pesanan lewat psql, lalu RPC anon menghasilkan `terisi = 5` tanpa data pribadi, dan anon `orders` tetap 0 baris. Karena dijalankan pukul 23.06 WIB (semua slot lewat), `/` menampilkan "Pre-order hari ini sudah tutup", Lanjut dan Tambah nonaktif, dan tidak ada slot yang bisa dipilih. Script juga mengisi semua slot terbuka sampai penuh lalu mengecek pesan tutup. Pesanan uji dihapus di akhir.
+  - Uji render sekali pakai (tidak disimpan di repo, seperti item 10) lolos 24/24. Komponen dibundel esbuild:
+    - `renderToString` React asli: slot berisi 5 = "Penuh" + `disabled`, 08.00/08.15 pada 08.05 = "Sudah lewat" + `disabled`, satu radio `checked`, 16 radio satu grup.
+    - Klik dengan `useState` tiruan: Lanjut memanggil `router.refresh()`, ringkasan keranjang tetap ada, memilih 09.30 setelah 08.30 menggantikan pilihan, slot terpilih yang keburu penuh setelah refresh batal dan Lanjut nonaktif, "Ubah pesanan" kembali ke menu dengan total utuh, data baru yang semuanya lewat menampilkan pesan tutup.
+  - Regresi (admin sementara dibuat dengan `buat-akun-admin.mjs`, lalu dihapus): `uji-menu.mjs`, `uji-login.mjs`, dan `uji-proxy-sesi.mjs` lolos di dev dan preview, `uji-rls.mjs` lolos.
+  - `npm run lint`, `npm run build` (`ƒ /`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di aset klien.
+  - Catatan data lokal (sudah ada sebelum item ini):
+    - Hari ini ada 5 pesanan "Uji Konkuren" di 07.30 dan 5 pesanan "Uji RLS" di 10.45. Karena 07.30 penuh, test 03 no. 14 gagal `slot_penuh` saat dijalankan di tanggal yang sama. Setelah pesanan hari ini dikosongkan dalam transaksi yang di-rollback, test 03 lolos 17/17. Test 03 perlu dibuat tidak bergantung pada data hari ini.
+    - `uji-rls.mjs` menambah pesanan di 10.45 setiap kali dijalankan. Slot itu sekarang penuh, jadi `create_order` di uji tersebut akan ditolak kalau dijalankan lagi hari ini.
+  - Uji konkuren item 4 tidak diulang, karena `create_order` tidak berubah dan script itu meninggalkan 5 pesanan permanen.
+- **Belum dicek:**
+  - Label "Penuh" di halaman yang sedang jalan pada jam buka (pukul 23.06 WIB semua slot sudah lewat). Diganti unit test jam palsu dan uji render. Ulangi `scripts/uji-slot.mjs` pagi hari sebelum 10.30 WIB. Langkah slot dirender di client setelah Lanjut, jadi label itu tetap perlu dilihat di browser.
+  - Mengetuk slot di browser atau HP, `router.refresh()` sungguhan, dan tampilan grid 4 kolom di 375px (tidak ada browser).
+  - Supabase cloud dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 12. Form nama, WhatsApp, dan validasi
+[x] 12. Form nama, WhatsApp, dan validasi
 - **Cakupan:** Field nama dan nomor WhatsApp wajib diisi. Nomor divalidasi sebagai nomor Indonesia (`08`, `628`, `+628`) dan dinormalisasi ke satu format (misalnya `628...`) sebelum disimpan (PRD P-6). Validasi dijalankan di klien dan di server.
 - **Cek (unit test + manual):**
   - `081234567890`, `6281234567890`, dan `+6281234567890` diterima dan dinormalisasi sama.
   - `0712345678`, `12345`, dan field kosong ditolak dengan pesan dalam Bahasa Indonesia.
   - Mengirim data tidak valid langsung ke Server Action (melewati form) juga ditolak.
+- **Status (18 Des 2026):**
+  - `lib/pelanggan.ts`: logika murni yang dipakai klien dan server.
+    - `normalisasiNomorWa` membuang spasi, `-`, `.`, dan kurung, lalu menerima `08` / `628` / `+628` diikuti `8` dan 8–11 digit (sama dengan rentang constraint DB). Hasilnya `628…`.
+    - `validasiPelanggan` / `dariFormData`: nama dirapikan (trim, spasi ganda dirapatkan), wajib, maksimal 100 karakter (dihitung per code point seperti `char_length`), tanpa karakter kontrol. Nilai bukan string (misalnya `File` di FormData) dianggap kosong. Pesan error dalam Bahasa Indonesia.
+  - Test `lib/pelanggan.test.ts` lolos 12/12, dan `npm run test:tz` 45/45 di UTC dan Jakarta. Cakupannya: 3 format = `6281234567890`, `0812-3456-7890` diterima, `0712345678` / `12345` / kosong / 9 dan 14 digit / `+627…` / angka full-width ditolak, nama 100 vs 101 karakter, karakter kontrol, dan FormData dengan field hilang atau berupa File.
+    - Mutation test: pola yang juga menerima `07` membuat 2 test gagal. Batas panjang input yang dihapus membuat 1 test gagal.
+  - Server Action `app/actions.ts` → `cekDataPelanggan`: hanya memvalidasi dan mengembalikan data ternormalisasi, tidak menyimpan. Argumen yang bukan FormData ditolak tanpa error 500. Item 13 tetap harus memvalidasi ulang sebelum `create_order`.
+  - `app/form-pelanggan.tsx` (`useActionState`, `noValidate` supaya pesan selalu dari `lib/pelanggan.ts`): validasi klien dijalankan dulu tanpa round-trip, error ditampilkan per field dengan `aria-invalid` / `aria-describedby`, WA memakai `type="tel"` dan `inputMode="tel"`.
+  - `app/pilih-menu.tsx`: langkah baru `data` dan `ringkasan`. Tombol "Lanjut" di langkah slot sekarang membuka form. Kalau valid, ringkasan sederhana menampilkan item, jam, total, nama, dan `+628…`, dengan tombol "Ubah data", "Ubah jam ambil", dan "Ubah pesanan". Tombol "Kirim pesanan" masih `disabled` sampai item 13. Kalau slot terpilih keburu penuh/lewat, alur kembali ke langkah slot.
+  - Migration `20261218190000_normalisasi_nomor_whatsapp.sql`: fungsi `normalisasi_nomor_whatsapp(text)` dan trigger `orders_normalisasi_nomor_whatsapp` (before insert / update of `nomor_whatsapp`) menormalisasi di semua jalur, termasuk RPC `create_order` yang dipanggil langsung dengan anon key. Constraint `orders_nomor_whatsapp_valid` sekarang `^628[0-9]{8,11}$`. 10 baris lama (`0812…`) ikut dinormalisasi. Diterapkan dengan `supabase migration up`.
+  - Test pgTAP `supabase/tests/12_nomor_whatsapp_test.sql` lolos 16/16: `create_order` sebagai anon dengan `08…`, `+628…`, dan `0812-3456-7890` tersimpan `6281234567890`, `0712345678` / `12345` / kosong → 23514, dan insert/update langsung juga dinormalisasi. Test 04 (27/27), 05 (36/36), dan 11 (13/13) tetap lolos. Test 03 lolos 17/17 setelah pesanan hari ini dikosongkan dalam transaksi yang di-rollback. Tanpa itu no. 14 gagal `slot_penuh` (masalah data lama yang sudah dicatat di item 11).
+  - Uji HTTP `BASE_URL=... node scripts/uji-pelanggan.mjs` lolos 16/16 di `npm run dev` dan `npm run preview`. Script mengambil ID action dari `server-reference-manifest.json`, lalu mengirim body `encodeReply` dengan header `Next-Action` langsung, melewati form dan validasi klien.
+    - Yang dicek: 3 format diterima dan sama, `0712345678` / `12345` / 14 digit / `+627…` / kosong / nama spasi saja / field tidak dikirim / nama 101 karakter / field berupa File / argumen JSON ditolak, dan jumlah baris `orders` tidak berubah.
+    - Mutation test: action yang tidak memvalidasi membuat 14 cek gagal.
+  - Uji klik sekali pakai (tidak disimpan di repo, seperti item 10/11) lolos 16/16. Komponen dibundel esbuild dengan hook tiruan:
+    - Lanjut slot membuka form. Submit kosong dicegah di klien (action tidak dipanggil) dan menampilkan 2 pesan.
+    - `0712345678` hanya memunculkan error nomor.
+    - Data valid memanggil action sekali, lalu pindah ke ringkasan dengan `+6281234567890`.
+    - "Ubah data" mengisi form dengan data sebelumnya. "Ubah jam ambil" dan "Ubah pesanan" kembali dengan total utuh.
+  - Regresi (admin sementara dibuat dengan `buat-akun-admin.mjs`, lalu dihapus): `uji-menu.mjs`, `uji-slot.mjs`, `uji-login.mjs`, dan `uji-proxy-sesi.mjs` lolos di dev dan preview.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di aset klien.
+- **Belum dicek:**
+  - Mengetik di browser atau HP sungguhan: keyboard angka dari `inputMode="tel"`, autofill nama/nomor, fokus ke field error, pesan error dari server yang tampil di form, dan tampilan di layar 375px (tidak ada browser). Diganti unit test, uji HTTP ke Server Action, dan uji klik dengan hook tiruan.
+  - Supabase cloud (migration belum diterapkan ke cloud) dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 13. Ringkasan dan kirim pesanan
+[x] 13. Ringkasan dan kirim pesanan
 - **Cakupan:** Ringkasan pesanan (item, jumlah, total, jam ambil), lalu tombol Kirim yang memanggil Server Action → RPC `create_order` (PRD alur 6.1 langkah 5). Tombol dikunci saat proses supaya tidak terkirim dua kali.
 - **Cek:**
   - Setelah Kirim, baris baru muncul di `orders` dan `order_items` dengan status `baru` dan data yang sesuai.
   - Mengetuk Kirim dua kali cepat hanya membuat 1 pesanan.
   - Alur dari buka halaman sampai Kirim bisa selesai dalam < 1 menit di HP (PRD bagian 8).
+- **Status (18 Des 2026):**
+  - Migration `20261218200000_kirim_pesanan.sql` (diterapkan dengan `supabase migration up`):
+    - `sekarang_wib()` jadi satu-satunya jam acuan `create_order`, untuk tanggal ambil dan slot lewat. Test boleh mengganti fungsi ini sementara untuk memalsukan jam.
+    - `create_order` menolak slot ≤ sekarang + 15 menit dengan `slot_lewat`, aturannya sama dengan `slotSudahLewat` di `lib/waktu.ts` (per menit, tanpa wrap tengah malam). Slot di luar 07.00–10.45/kelipatan 15 atau null ditolak `slot_tidak_valid`. Ini menutup catatan item 4 soal slot lewat.
+    - Idempotensi: kolom `orders.kunci_kirim uuid unique` dan parameter `p_kunci uuid default null`. Advisory lock per kunci. Kunci yang sudah ada mengembalikan pesanan yang sama tanpa baris baru dan tanpa menaikkan nomor pesanan. Pemanggil lama dengan 4 argumen tetap jalan.
+    - Hasil RPC dibentuk `hasil_create_order()` (tanpa nama/WA/kunci), dengan bentuk yang sama di kedua jalur.
+  - `lib/kirim-pesanan.ts`: `validasiKiriman` (nama/WA lewat `validasiPelanggan`, slot lewat `slotValid`, keranjang 1–50 jenis, jumlah 1..`MAKS_PER_ITEM`, kunci UUID, field lain seperti harga dibuang), `kodeErrorRpc` dan `PESAN_KIRIM` (pesan Bahasa Indonesia), serta `keTerkirim` (hanya field yang ditampilkan). Test `lib/kirim-pesanan.test.ts` lolos 10/10, dan `npm run test:tz` 55/55 di UTC dan Jakarta.
+  - Server Action `kirimPesanan` di `app/actions.ts`: validasi ulang, lalu `create_order` dengan `p_kunci`. Slot lewat sengaja tidak dicek di JS supaya jam acuannya hanya satu (database). Error tak dikenal hanya ditulis di log server.
+  - `app/pilih-menu.tsx`:
+    - Kunci dibuat dengan `crypto.randomUUID()` setiap kali masuk ringkasan, jadi kalau data/jam/pesanan diubah, kuncinya baru.
+    - Tombol Kirim memakai `useTransition` ditambah penjaga `useRef` sinkron. Selama proses tombol `disabled` dengan teks "Mengirim…", dan "Ubah jam ambil"/"Ubah data" nonaktif.
+    - Kalau gagal, pesan `role="alert"` tampil dan tombol aktif lagi dengan kunci yang sama.
+    - Kalau sukses, blok `data-terkirim` menampilkan nomor, jam, item, total dari database, dan "Bayar di kasir saat mengambil pesanan.". Halaman konfirmasi lengkap menyusul di item 15, penyegaran slot saat penuh di item 14.
+  - pgTAP `supabase/tests/13_kirim_pesanan_test.sql` lolos 27/27:
+    - 08.05: slot 08.15 dan 07.00 = `slot_lewat`, 08.30 diterima. Batas 08.15:59 / 08.14:59. 23.50: 07.00 ditolak (tidak wrap). 00.30: 07.00 diterima.
+    - `slot_tidak_valid` untuk 11.00, 08.10, null.
+    - Status `baru`, total dari harga database, dan 2 baris `order_items`.
+    - Kunci sama 3× (termasuk isi berbeda) menghasilkan 1 baris dan nomor hanya naik 1. Kunci berbeda menghasilkan pesanan baru, dan kunci baru tetap kena `slot_penuh`.
+  - Test 04, 05, 11, dan 12 memakai slot 08:00–10:00, jadi kini mematok `sekarang_wib()` ke 06.00 WIB di dalam transaksinya. Test 04 `has_function` memakai signature 5 argumen. Hasilnya 27/27, 36/36, 13/13, 16/16. Test 03 tetap 16/17: no. 14 gagal `slot_penuh` karena data lama hari ini di 07.30 (sudah dicatat di item 11, tidak terkait item ini).
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node scripts/uji-kirim.mjs` lolos 26/26 di `npm run dev` dan `npm run preview`. Script memanggil action langsung (`encodeReply` + header `Next-Action`) dan mematok jam DB ke 06.00 WIB, lalu memulihkannya juga saat error/Ctrl+C. Yang dicek:
+    - Kirim valid: baris `orders` berstatus `baru`, nama dirapikan, WA `628…`, jam/total/tanggal sesuai, dan `order_items.harga_saat_pesan` dari `menu_items` walaupun input membawa harga palsu.
+    - Respons tanpa id/nama/kunci.
+    - Kirim ulang dengan kunci sama, serta **5 request paralel dengan kunci sama**, menghasilkan 1 baris dan nomor yang sama.
+    - 10 input tidak valid ditolak tanpa baris baru.
+    - Dengan jam asli (23.xx WIB), slot 07.00 = `slot_lewat`.
+    - Definisi `sekarang_wib()` kembali ke `now()` dan pesanan uji terhapus.
+    - Mutation test: action tanpa `p_kunci` membuat 7 cek gagal (5 ketukan paralel menjadi beberapa pesanan).
+  - Uji klik sekali pakai (tidak disimpan di repo, seperti item 10–12; `pilih-menu.tsx` dibundel esbuild dengan hook tiruan) lolos 15/15:
+    - Dua ketukan dalam satu frame memanggil action 1×, dan input action benar.
+    - Saat proses tombol `disabled` "Mengirim…", ketukan ketiga diabaikan, dan tombol Ubah nonaktif.
+    - `slot_penuh`: pesan tampil, tombol aktif lagi, dan kirim ulang memakai kunci yang sama. Action yang melempar error (jaringan putus) menampilkan pesan, tidak crash.
+    - Setelah ubah data, kuncinya baru.
+    - Sukses menampilkan nomor/jam/total/pengingat kasir tanpa tombol Kirim.
+    - Mutation test: penjaga `useRef` dihapus membuat 4 cek gagal.
+  - Regresi (admin sementara dibuat dengan `buat-akun-admin.mjs`, lalu dihapus): `uji-pelanggan` 16/16, `uji-slot` 13/13, `uji-menu` 15/15, `uji-login` 13/13, `uji-proxy-sesi` 12/12 di dev dan preview.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di aset klien.
+  - Catatan:
+    - `scripts/uji-rls.mjs` dan `scripts/uji-konkuren-slot.mjs` memanggil `create_order` dengan jam asli, jadi di luar jam buka (setelah ~10.30 WIB) akan ditolak `slot_lewat`. Jalankan pagi hari, atau patok `sekarang_wib()` seperti di `uji-kirim.mjs`.
+    - `supabase db reset` tidak dijalankan supaya data lokal (akun Rina) tidak terhapus. Migration diterapkan dengan `supabase migration up`.
+- **Belum dicek:**
+  - Alur dari buka halaman sampai Kirim < 1 menit di HP (tidak ada HP/browser).
+  - Mengetuk Kirim di browser sungguhan, termasuk `crypto.randomUUID()` (butuh HTTPS atau localhost; produksi Workers memakai HTTPS) dan tampilan blok sukses di 375px. Diganti uji klik dengan hook tiruan dan uji HTTP ke Server Action.
+  - Supabase cloud (migration belum diterapkan) dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 14. Slot penuh saat mengisi form
+[x] 14. Slot penuh saat mengisi form
 - **Cakupan:** Kalau `create_order` menolak karena slot penuh, tampilkan pesan yang jelas, perbarui daftar slot, dan minta pelanggan memilih slot lain. Item, nama, dan nomor tidak hilang (PRD P-7).
 - **Cek:**
   - Buka form, pilih slot yang terisi 4, lalu isi slot itu sampai 5 lewat SQL. Saat Kirim, pesan "slot penuh" tampil.
   - Setelah pesan muncul, slot tersebut nonaktif, sedangkan item, nama, dan nomor masih terisi.
   - Memilih slot lain lalu Kirim berhasil.
+- **Status (18 Des 2026):**
+  - Database dan Server Action tidak diubah. `create_order` sudah menolak dengan `slot_penuh`/`slot_lewat` (item 4 dan 13).
+  - `lib/slot.ts` → `tandaiDitolak(slots, jam, status)`: salinan daftar slot dengan slot yang ditolak jadi `penuh` (sisa 0) atau `lewat`. Hanya slot `tersedia` yang diubah, dan input tidak dimutasi. Test baru di `lib/slot.test.ts`, dan `npm run test:tz` 57/57 di UTC dan Jakarta.
+  - `app/pilih-menu.tsx`: kalau Kirim ditolak `slot_penuh`/`slot_lewat`:
+    - Alur kembali ke langkah jam ambil dengan pesan `role="alert"` (`data-error-slot`), misalnya "Jam ambil 08.30 baru saja penuh. Pilih jam ambil lain." Untuk slot lewat: "…sudah lewat…".
+    - Pilihan jam dikosongkan, lalu `router.refresh()` mengambil ulang jumlah pesanan per slot.
+    - Slot yang ditolak langsung nonaktif lewat `tandaiDitolak`, hanya selama prop `slots` masih array lama. Begitu data baru dari server tiba, data server yang dipakai, jadi tanda lokal tidak basi.
+    - Keranjang, nama, dan nomor tidak disentuh. Pesan hilang saat memilih slot lain.
+    - Kalau semua slot habis, tampil "Pre-order hari ini sudah tutup."
+    - Error lain (`gagal`, `menu_tidak_valid`, `data_tidak_valid`) tetap tampil di ringkasan seperti item 13, termasuk retry dengan kunci sama.
+  - "Lanjut" di langkah jam ambil langsung membuka ringkasan kalau nama dan nomor sudah valid, dengan kunci kirim baru. Kalau belum, form dibuka seperti sebelumnya. Ini juga berlaku untuk "Ubah jam ambil".
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node --env-file=.env.local scripts/uji-slot-penuh.mjs` lolos 12 cek + 1 dilewati, di `npm run dev` dan `npm run preview`. Jam DB dipatok 06.00 WIB seperti `uji-kirim.mjs`.
+    - Slot kosong diisi 4 lewat `create_order` di psql (RPC anon = 4), lalu pesanan ke-5 lewat SQL (= 5).
+    - `kirimPesanan` ke slot itu ditolak `slot_penuh` dengan pesan "Jam ambil ini baru saja penuh. Pilih jam ambil lain.", tanpa baris baru, dan kuncinya tidak tersimpan.
+    - Kirim ulang dengan nama/WA/item yang sama ke slot lain dengan kunci baru berhasil (1 baris, nama, `628…`, jam baru, status `baru`). Kunci yang tadi ditolak juga bisa dipakai ke slot lain.
+    - Jam DB dipulihkan dan pesanan uji dihapus.
+    - Cek status "penuh" di payload refresh (`RSC: 1`) dilewati karena dijalankan pukul 23.4x WIB, saat semua slot sudah "lewat" menurut jam halaman.
+  - Uji klik sekali pakai (tidak disimpan di repo, seperti item 10–13; `pilih-menu.tsx` dibundel esbuild dengan hook, router, dan action tiruan) lolos 22/22:
+    - Pesan tampil di langkah slot, slot 08.30 "Penuh" + `disabled` sebelum data baru tiba, pilihan batal, Lanjut nonaktif, dan `router.refresh()` dipanggil.
+    - Item dan total utuh, dan data server baru dengan 08.30 penuh tetap nonaktif.
+    - Pilih 09.00 → Lanjut → ringkasan dengan nama dan `+628…` yang sama. Kirim kedua membawa nama/WA/keranjang sama, kunci baru, dan berhasil.
+    - Data server yang menyatakan slot tersedia menggantikan tanda lokal. Semua penuh setelah refresh, atau slot terakhir ditolak, menampilkan "sudah tutup".
+    - `slot_lewat` berlabel "Sudah lewat". Error `gagal` tetap di ringkasan tanpa refresh dengan kunci sama. "Ubah jam ambil" langsung kembali ke ringkasan.
+    - Mutation test:
+      - Tanpa `tandaiDitolak` membuat uji gagal: 3 cek gagal lalu berhenti dengan error.
+      - Tanpa penanganan `slot_penuh` juga membuat uji gagal: 3 cek gagal lalu berhenti dengan error.
+      - Lanjut yang selalu ke form membuat 1 cek gagal.
+  - Regresi: `uji-kirim` 26/26, `uji-slot` 13/13, dan `uji-pelanggan` 16/16 lolos di dev dan preview.
+  - pgTAP (psql per file): 04 27/27, 05 36/36, 11 13/13, 12 16/16, 13 27/27. Test 03 16/17: no. 14 gagal `slot_penuh` karena data lama hari ini di 07.30 (sudah dicatat di item 11). Lolos 17/17 setelah pesanan hari ini dikosongkan dalam transaksi yang di-rollback. `supabase test db` tidak menemukan test karena file berakhiran `.sql`.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di aset klien.
+- **Belum dicek:**
+  - Label "Penuh" setelah `router.refresh()` sungguhan di halaman yang sedang jalan. Uji dijalankan pukul 23.4x WIB, dan halaman menghitung lewat dengan jam asli, jadi semua slot "Sudah lewat". Diganti uji klik dan unit test. Ulangi `scripts/uji-slot-penuh.mjs` sebelum 10.30 WIB untuk cek payload refresh.
+  - Alur di browser atau HP sungguhan: pesan tampil, ketuk slot lain, lalu Kirim (tidak ada browser).
+  - Supabase cloud dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 15. Halaman konfirmasi
+[x] 15. Halaman konfirmasi
 - **Cakupan:** Setelah berhasil, tampilkan nomor pesanan, jam ambil, rincian item, total, dan pengingat bayar di kasir (PRD P-8, alur 6.1 langkah 6). Halaman tidak boleh membuka data pesanan orang lain.
 - **Cek:**
   - Semua info di atas tampil dan cocok dengan database.
   - Mengganti ID atau nomor di URL tidak menampilkan pesanan lain. Gunakan token acak atau tampilkan data dari respons kirim, bukan ID berurutan.
   - Reload halaman tidak membuat pesanan baru.
+- **Status (19 Des 2026):**
+  - Migration `20261219090000_token_konfirmasi.sql` (diterapkan dengan `supabase migration up`):
+    - Kolom `orders.token_lihat uuid not null default gen_random_uuid()` + `unique`. 10 baris lama otomatis mendapat token berbeda. Token dibuat database, bukan klien, dan berbeda dari `kunci_kirim`.
+    - `hasil_create_order` ikut mengembalikan `token`, jadi kirim ulang dengan kunci sama mendapat token yang sama.
+    - RPC baru `lihat_pesanan(p_token uuid)` (`security definer`, grant ke anon/authenticated): mencari tepat satu token, mengembalikan nomor, tanggal, jam, status, item, dan total tanpa nama, WA, id, token, atau kunci. Token tidak ada atau null menghasilkan null. RLS `orders` untuk anon tidak diubah (tetap 0 baris).
+  - `lib/kirim-pesanan.ts`: `DataKonfirmasi`, `keKonfirmasi` (hasil `lihat_pesanan` → tampilan), `keTerkirim` sekarang mewajibkan token UUID, dan `tokenValid`. `lib/waktu.ts` → `formatTanggal` ("Jumat, 18 Desember 2026", tanpa Intl, dihitung di UTC). `npm run test:tz` 61/61 di UTC dan Jakarta.
+  - `app/konfirmasi-pesanan.tsx`: komponen bersama (nomor besar, jam + tanggal, item, total, "Bayar di kasir saat mengambil pesanan.", petunjuk menyebut nomor di kasir).
+  - `app/pesanan/[token]/page.tsx` (`ƒ`, dinamis):
+    - Token bukan UUID langsung `notFound()` tanpa query. Token tidak ditemukan juga 404 (`not-found.tsx`, pesan sama untuk keduanya).
+    - Error DB menampilkan "Pesanan belum bisa dimuat. Coba muat ulang halaman." (bukan 404).
+    - `referrer: no-referrer` dan `robots: noindex, nofollow`. Respons `no-store`.
+    - Hanya GET/baca, jadi reload tidak membuat pesanan.
+  - `app/pilih-menu.tsx`: setelah Kirim sukses, `router.push('/pesanan/<token>')`. Selama pindah halaman (atau kalau navigasi gagal) tampil komponen konfirmasi yang sama plus link "Buka halaman konfirmasi".
+  - pgTAP `supabase/tests/15_konfirmasi_test.sql` lolos 24/24: skema token, token unik per pesanan, kunci sama → token sama, token ≠ kunci, data `lihat_pesanan` sebagai anon cocok dengan `orders`/`order_items`, tanpa nama/WA/id/token/kunci, token acak dan null → null, anon tetap 0 baris di `orders` dan tidak bisa memanggil `hasil_create_order`.
+  - Regresi pgTAP: 04 27/27, 05 36/36, 11 13/13, 12 16/16, 13 27/27. Test 03 tetap 16/17 karena data lama hari ini di 07.30 (sudah dicatat di item 11), lolos 17/17 setelah pesanan hari ini dikosongkan dalam transaksi yang di-rollback.
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node scripts/uji-konfirmasi.mjs` lolos 30/30 di `npm run dev` dan `npm run preview`. Jam DB dipatok 06.00 WIB seperti `uji-kirim.mjs`. Yang dicek:
+    - Kirim lewat Server Action → token UUID = `orders.token_lihat`, bukan kunci.
+    - `GET /pesanan/<token>` = 200 dengan nomor, jam, tiap item × jumlah, dan total yang cocok dengan psql, plus pengingat kasir. Nama, WA, id, dan kunci tidak ada di HTML. Meta referrer/robots ada, dan `cache-control` tidak publik.
+    - Pesanan kedua punya token dan halaman sendiri.
+    - **Mengganti URL:** UUID acak, nomor pesanan (`A-0xx`), `1`, id pesanan, kunci kirim, token diubah 1 karakter, token + akhiran, dan path traversal semuanya 404 tanpa data pesanan.
+    - **Reload:** GET 3× + request RSC tidak menambah baris `orders` dan nomor harian tidak naik. Kirim ulang dengan kunci sama mengembalikan token sama tanpa baris baru.
+    - Mutation test: `lihat_pesanan` yang juga mencari berdasarkan `id`/`kunci_kirim` membuat 2 cek gagal (id dan kunci membuka halaman). Fungsi dipulihkan dari migration.
+  - Uji klik sekali pakai (tidak disimpan di repo, seperti item 10–14; `pilih-menu.tsx` dibundel esbuild dengan hook, router, dan action tiruan) lolos 11/11: ketukan ganda memanggil action 1× dan `router.push('/pesanan/<token>')` 1×, tampilan sementara berisi nomor/item/total/tanggal/pengingat dan link ke token yang sama, kirim gagal dan `slot_penuh` tidak bernavigasi. Mutation test: tanpa `router.push` membuat 1 cek gagal.
+  - Regresi di dev dan preview: `uji-kirim` 26/26, `uji-slot-penuh` 12 + 1 dilewati, `uji-pelanggan` 16/16, `uji-slot` 13/13, `uji-menu` lolos tanpa bagian admin (akun admin sementara tidak dibuat kali ini, jadi uji sebagai Rina dilewati).
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /pesanan/[token]`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di aset klien.
+- **Belum dicek:**
+  - Tampilan halaman konfirmasi di browser atau HP sungguhan (layar 375px), dan `router.push` setelah Kirim di browser sungguhan (tidak ada browser). Diganti uji HTTP ke halaman dan uji klik dengan hook tiruan.
+  - Supabase cloud (migration belum diterapkan) dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 16. Anti-spam dasar
+[x] 16. Anti-spam dasar
 - **Cakupan:** Batasi jumlah pesanan dari sumber yang sama dalam waktu singkat (PRD bagian 8). Contohnya maksimal 3 pesanan per IP per 10 menit, dan 1 pesanan aktif per nomor WhatsApp per slot. Mekanismenya dipilih saat implementasi, misalnya tabel di Postgres atau Rate Limiting binding di Cloudflare.
 - **Cek:**
   - Pesanan ke-4 dari IP yang sama dalam 10 menit ditolak dengan pesan yang sopan.
   - Pesanan kedua dengan nomor WhatsApp yang sama di slot yang sama ditolak.
   - Pesanan dari IP lain tetap berhasil.
+- **Status (19 Des 2026):**
+  - Mekanisme: tabel `orders` di Postgres, bukan Rate Limiting binding Cloudflare (periodenya hanya 10/60 detik, tidak bisa 10 menit).
+  - Migration `20261219100000_anti_spam.sql` (diterapkan dengan `supabase migration up`):
+    - Kolom `orders.sumber_kirim` berisi hash SHA-256 IP, bukan IP mentah, dengan index `(sumber_kirim, dibuat_pada)`. Batas diatur `batas_pesanan_per_sumber()` = 3 dan `jendela_batas_sumber()` = 10 menit.
+    - `create_order` punya parameter ke-6 `p_sumber text default null` (versi 5 argumen dihapus).
+      - Kalau sumber sudah membuat ≥ 3 pesanan dalam 10 menit (dihitung dengan `now()`), ditolak `terlalu_sering`. Ada advisory lock per sumber, jadi request paralel ikut terhitung.
+      - Setelah lock slot, kalau nomor WA (dinormalisasi `normalisasi_nomor_whatsapp`) sudah punya pesanan berstatus bukan `selesai` di tanggal dan slot yang sama, ditolak `nomor_sudah_pesan`.
+      - Retry dengan kunci yang sama tetap mengembalikan pesanan lama tanpa kena batas.
+      - Urutan lock: kunci → sumber → slot. `p_sumber` null berarti tanpa batas sumber (hanya untuk psql/test).
+    - **Perubahan dari item 5:** `create_order` sekarang hanya bisa dipanggil `service_role`, anon dan authenticated ditolak (42501). Tanpa ini, batas IP bisa dilewati dengan memanggil RPC langsung memakai publishable key yang memang publik.
+    - Aturan WA tidak memakai unique index karena data lokal waktu itu sudah berisi duplikat. Cek di dalam fungsi berjalan di bawah lock slot, jadi tetap aman dari race.
+  - `lib/supabase/admin.ts` (`server-only`): client dengan `SUPABASE_SECRET_KEY`. Variabel ini ditambahkan ke `.env.example`, `.env.local`, dan `.dev.vars`.
+  - `lib/kirim-pesanan.ts`:
+    - Kode `terlalu_sering` ("Maaf, sudah ada beberapa pesanan dari perangkat atau jaringan ini dalam waktu singkat. Coba lagi dalam 10 menit, atau pesan langsung di kasir.") dan `nomor_sudah_pesan`.
+    - `sumberDariHeader`: hanya memakai `cf-connecting-ip`, bukan `x-forwarded-for`. Isi yang bukan bentuk IP atau kosong masuk bucket bersama `tanpa-ip`, yang tetap kena batas.
+    - `hashSumber` (SHA-256).
+  - `app/actions.ts` `kirimPesanan`: `await headers()`, hash IP, lalu `create_order` lewat admin client dengan `p_sumber`.
+  - `app/pilih-menu.tsx`:
+    - `nomor_sudah_pesan` kembali ke langkah jam ambil dengan pesan "Nomor WhatsApp ini sudah punya pesanan untuk jam ambil 08.30. Pilih jam ambil lain." Pilihan jam dikosongkan, sedangkan keranjang, nama, dan nomor tetap.
+    - Slot tidak ditandai "Penuh" karena masih bisa dipakai pelanggan lain.
+    - `terlalu_sering` tampil di ringkasan seperti error `gagal`.
+  - Unit test `npm run test:tz` 64/64 di UTC dan Jakarta: `sumberDariHeader` (XFF diabaikan, isi palsu atau panjang masuk `tanpa-ip`), `hashSumber`, dan pemetaan kode.
+  - pgTAP `supabase/tests/16_anti_spam_test.sql` lolos 29/29:
+    - Hak akses: anon dan authenticated tidak bisa execute, service_role bisa. Versi 5 argumen sudah tidak ada.
+    - Batas sumber: 3 lolos, ke-4 `terlalu_sering`. Retry kunci lama tetap OK. Sumber lain lolos, `p_sumber` null lolos, `p_sumber` > 128 karakter ditolak.
+    - Jendela 10 menit: pesanan tertua berumur 9:59 masih ditolak, sedangkan 10:01 sudah boleh.
+    - Aturan WA:
+      - Nomor sama di slot sama dari sumber lain ditolak, termasuk format `+62 812-…`.
+      - Di slot lain lolos, dan nomor lain di slot sama juga lolos.
+      - Pesanan `disiapkan` masih menghalangi, `selesai` tidak.
+    - Penolakan tidak menambah baris maupun nomor harian. Slot penuh tetap dilaporkan `slot_penuh`.
+  - pgTAP lama disesuaikan: `create_order` dipanggil sebagai `service_role`, cek "anon bisa memanggil" dibalik menjadi 42501, dan nomor WA dibuat unik per pesanan di slot yang sama. Test 05 menghitung pesanan hari ini saja. Hasil: 03 17/17, 04 27/27, 05 36/36, 11 13/13, 12 16/16, 13 27/27, 15 24/24.
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node --env-file=.env.local scripts/uji-anti-spam.mjs` lolos 20/20 di `npm run dev` dan `npm run preview`. Jam DB dipatok 06.00 WIB. Yang dicek:
+    - IP A: 3 pesanan berhasil, ke-4 `terlalu_sering` dengan pesan sopan dan tanpa baris baru. Header `x-forwarded-for` palsu tidak membuka batas, dan retry kunci lama tetap berhasil.
+    - IP B (IP lain) berhasil.
+    - 6 request paralel dari satu IP: tepat 3 berhasil dan 3 `terlalu_sering`.
+    - WA sama + slot sama dari IP C ditolak `nomor_sudah_pesan` (juga format `+62 …`). Di slot lain berhasil.
+    - `sumber_kirim` = SHA-256 IP, tanpa IP mentah.
+    - Request tanpa header tetap punya sumber.
+    - REST `create_order` dengan publishable key: HTTP 401 / 42501.
+    - Mutation test: batas diubah menjadi 1000 membuat 5 cek gagal. Fungsi dikembalikan ke 3.
+  - Script disesuaikan:
+    - `uji-kirim`, `uji-slot-penuh`, dan `uji-konfirmasi` mengirim `cf-connecting-ip` acak per request. `uji-kirim` memakai nomor lain untuk uji ketukan ganda.
+    - `uji-konkuren-slot` memakai secret key, nomor WA, dan `p_sumber` unik per request. Hasilnya 10 paralel → 5 tersimpan dan 5 `slot_penuh`, dengan jam asli.
+    - `uji-rls` sekarang mengecek bahwa anon `create_order` ditolak, lalu membuat pesanan lewat secret key. Lolos 15/15.
+  - Regresi di dev dan preview: `uji-kirim`, `uji-slot-penuh` (cek payload "penuh" kini benar-benar dicek karena dijalankan 00.xx WIB), `uji-konfirmasi`, `uji-pelanggan`, `uji-slot` lolos. `uji-menu`, `uji-login`, dan `uji-proxy-sesi` lolos di dev (admin sementara dibuat dengan `buat-akun-admin.mjs`, lalu dihapus).
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /`, `ƒ /pesanan/[token]`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di `.next/static` maupun `.open-next/assets`.
+  - Catatan:
+    - Miniflare (preview) hanya mengisi `CF-Connecting-IP` kalau header itu kosong, jadi di lokal klien bisa mengaturnya (dipakai script uji). Di Cloudflare sungguhan header ini selalu diisi Cloudflare.
+    - OpenNext menyalin isi `.env.local` ke `.open-next/cloudflare/next-env.mjs` (bundle Worker sisi server, di-gitignore). Untuk produksi, simpan secret key dengan `wrangler secret put SUPABASE_SECRET_KEY`, dan pastikan secret key lokal tidak ikut ter-bundle saat `npm run deploy`.
+    - Pembersihan uji `uji-rls`/`uji-konkuren` juga menghapus 10 pesanan uji lama tanggal 18 Des (`Uji Konkuren …`, `Uji RLS`). Tabel `orders` lokal sekarang kosong, dan test 03 lolos 17/17 tanpa perlu dikosongkan dulu.
+    - Risiko: pelanggan di satu jaringan kantor (NAT) berbagi IP, jadi berbagi batas 3 pesanan per 10 menit. Angkanya bisa diubah di `batas_pesanan_per_sumber()`.
+- **Belum dicek:**
+  - IP asli dari `cf-connecting-ip` di Workers produksi, dan uji dari dua HP/jaringan berbeda (belum ada akun Cloudflare).
+  - `wrangler secret put SUPABASE_SECRET_KEY` dan `npm run deploy` sungguhan.
+  - Migration di Supabase cloud (belum ada project cloud).
+  - Tampilan pesan `terlalu_sering`/`nomor_sudah_pesan` di browser atau HP sungguhan (tidak ada browser). Perubahan UI hanya dicek dengan `tsc`, lint, build, dan uji HTTP ke Server Action. Uji klik dengan hook tiruan seperti item 13–15 tidak dibuat kali ini.
 
 ## Fitur Rina: mengelola pesanan
 
-[ ] 17. Daftar pesanan hari ini
+[x] 17. Daftar pesanan hari ini
 - **Cakupan:** Halaman `/admin` menampilkan pesanan dengan tanggal ambil hari ini (WIB). Urutannya jam ambil, lalu waktu dibuat. Tiap kartu menampilkan nomor, jam ambil, nama, WhatsApp, item dan jumlah, total, serta status (PRD R-2, R-3).
 - **Cek:**
   - Seed pesanan acak untuk hari ini dan kemarin. Hanya pesanan hari ini yang tampil.
   - Dua pesanan di slot yang sama tampil urut waktu dibuat.
   - Semua field R-3 tampil dan cocok dengan database.
   - Tampilan nyaman di HP dan tablet.
+- **Status (19 Des 2026):**
+  - Database tidak diubah. RLS item 5 sudah mengizinkan admin membaca `orders`/`order_items`/`menu_items`, dan index `orders_tanggal_slot_dibuat_idx` sudah ada.
+  - `lib/pesanan-admin.ts`:
+    - `ambilPesananHariIni(supabase, tanggal)`: satu query PostgREST `orders` + `order_items(menu_items(nama))`, `.eq('tanggal_ambil', tanggal)`, urut `jam_slot`, `dibuat_pada`, `id` (item urut `order_items.id`). Tanggal dari `tanggalHariIniWIB()`, bukan TZ server.
+    - `keDaftarPesanan`/`kePesananAdmin` memvalidasi bentuk hasil (status harus salah satu enum, slot valid, angka bulat, item lengkap). Satu baris rusak membuat seluruh hasil dianggap error, supaya tidak ada pesanan yang hilang diam-diam dari daftar.
+    - `urutkanPesanan` mengurutkan ulang di JS sebagai jaring pengaman, membandingkan `dibuat_pada` sampai mikrodetik (`keMikrodetik`, karena `Date.parse` hanya milidetik). Juga `kelompokkanPerSlot`, `hitungPerStatus`, `LABEL_STATUS`, dan `formatNomorWa` (`6281234567890` → `+62 812-3456-7890`, hanya tampilan; link wa.me di item 20).
+  - `lib/waktu.ts` → `formatJamWIB(iso)` untuk "dipesan 07.12" (offset tetap UTC+7).
+  - `app/admin/daftar-pesanan.tsx` (Server Component, belum ada interaksi):
+    - Ringkasan "n pesanan · Baru/Disiapkan/Selesai", lalu judul per slot ("08.30 · 2 pesanan").
+    - Kartu `<article data-pesanan data-id data-status>`: nomor besar, "Ambil 08.30 · dipesan 07.12", badge status (amber/biru/abu, kartu Selesai sedikit pudar), nama (`break-words`), WA, `jumlah× nama` + subtotal, total.
+    - Grid `grid-cols-1 md:grid-cols-2 xl:grid-cols-3`, kontainer `/admin` dilebarkan ke `max-w-6xl`.
+    - Kosong: "Belum ada pesanan untuk hari ini." Query gagal: "Pesanan belum bisa dimuat. Coba muat ulang halaman." (detail hanya di log server).
+  - `app/admin/page.tsx`: setelah `getClaims()` + `is_admin` (tidak diubah), memuat daftar dan menampilkan tanggal hari ini ("Sabtu, 19 Desember 2026").
+  - Unit test `lib/pesanan-admin.test.ts` (8) + `formatJamWIB` di `lib/waktu.test.ts`. `npm run test:tz` lolos 73/73 di UTC dan Jakarta. Cakupannya: pemetaan semua field R-3, 13 bentuk rusak ditolak, satu baris rusak = error, dua pesanan di slot sama urut `dibuat_pada`, seri mikrodetik dan id, pengelompokan, hitung status, dan format WA.
+    - Mutation test: urutan `dibuat_pada` dibalik membuat 3 test gagal.
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node --env-file=.env.local scripts/uji-daftar-pesanan.mjs` lolos 26/26 di `npm run dev` dan `npm run preview`.
+    - Membuat admin dan user non-admin sementara (secret key), seed lewat psql: 4 pesanan hari ini (2 di slot sama dengan `dibuat_pada` terbalik terhadap urutan insert, status campuran, nama berisi `<b>`, `&`, `"`, dan `'`), 2 kemarin, 1 besok.
+    - Yang dicek:
+      - Tanpa login = 307 ke `/login`, dan non-admin tidak melihat kartu maupun nama.
+      - Admin: tanggal di judul = tanggal WIB dari database. Urutan `data-id` di HTML = `order by jam_slot, dibuat_pada, id` dari psql, dan pesanan kemarin/besok tidak tampil. Di slot sama, yang dibuat lebih dulu di atas.
+      - Tiap kartu: nomor, jam, nama, WA, total, label status, jam dipesan, dan tiap `jumlah× nama subtotal` cocok dengan psql. Jumlah baris item juga sama.
+      - Nama ber-HTML di-escape, `break-words` dan grid 1/2 kolom ada, judul slot dan ringkasan status cocok, dan pesan kosong tampil setelah pesanan uji dihapus.
+      - Pesanan dan user uji terhapus.
+    - Mutation test di dev: tanpa `.eq('tanggal_ambil')` membuat 6 cek gagal. Sort JS dimatikan + urutan DB `dibuat_pada` dibalik membuat 2 cek gagal. Kode dikembalikan.
+    - Uji dijalankan pukul 00.1x WIB, tepat setelah pergantian tanggal (sore hari UTC). Pesanan tanggal 19 tampil, sedangkan tanggal 18 dianggap "kemarin".
+  - Regresi di dev dan preview (admin sementara dibuat dengan `buat-akun-admin.mjs`, lalu dihapus): `uji-login` 13/13, `uji-proxy-sesi` 12/12, `uji-rls` lolos, `uji-menu` 15/15.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /admin`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di `.next/static` maupun `.open-next/assets`.
+  - Catatan:
+    - `uji-rls.mjs` meninggalkan pesanan "Uji RLS" (status `disiapkan`) setiap kali dijalankan. 2 pesanan dari regresi ini sudah dihapus manual, dan tabel `orders` lokal kembali kosong.
+    - Di salah satu run mutation test, 2 user `uji-daftar-*` tertinggal, penyebabnya tidak bisa dipastikan. Script sekarang menghapus lewat psql kalau `deleteUser` gagal, dan cek "user uji terhapus" ikut gagal kalau masih ada sisa. 3 run berikutnya bersih.
+- **Belum dicek:**
+  - Tampilan di HP dan tablet sungguhan (tidak ada browser). Diganti review kelas Tailwind (1 kolom di HP, 2 kolom mulai `md` / 768px, 3 kolom mulai `xl`, `break-words`, tanpa lebar tetap) dan uji nama panjang.
+  - Supabase cloud dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 18. Ubah status pesanan
+[x] 18. Ubah status pesanan
 - **Cakupan:** Satu tombol per langkah: `Baru` → `Disiapkan` → `Selesai` (PRD R-4). Status tidak bisa mundur atau melompat. Aturan ini dijaga di server atau database, tidak hanya di UI.
 - **Cek:**
   - Satu ketukan mengubah `Baru` menjadi `Disiapkan`, dan satu ketukan lagi menjadi `Selesai`. Hasilnya tersimpan di database.
   - Mengirim update langsung dari `Baru` ke `Selesai`, atau dari `Selesai` ke `Baru`, ditolak.
   - Tanpa login, update status ditolak (RLS dari item 5).
   - `diperbarui_pada` ikut berubah.
+- **Status (19 Des 2026):**
+  - Migration `20261219110000_transisi_status.sql`: trigger `orders_cek_transisi_status` (`before update of status`) hanya menerima `baru→disiapkan` dan `disiapkan→selesai`. Mundur, lompat, dan no-op ditolak `P0001 transisi_status_tidak_valid` (REST: HTTP 400). Berlaku untuk semua role, termasuk service_role. Koreksi manual (salah ketuk) hanya lewat psql dengan menonaktifkan trigger sementara, caranya ada di komentar migration. RLS/grant item 5 tidak diubah.
+  - `lib/status-pesanan.ts`:
+    - `dariFormDataStatus` hanya menerima `id` (uuid) dan `dari`. Status tujuan dihitung server lewat `statusBerikutnya`, dan field `ke`/`status` dari klien diabaikan.
+    - `ubahStatusPesanan` melakukan update `.eq('id').eq('status', dari)`, jadi ketukan ganda atau form basi tidak melompat.
+    - `tafsirHasilUpdate`: 0 baris atau P0001 → "Status pesanan ini sudah berubah sebelumnya…", error lain → "Gagal menyimpan status. Coba lagi." (detail hanya di log server).
+  - `app/admin/actions.ts` → `ubahStatus`: `getClaims()` dulu (tanpa sesi → `/login`), lalu `refresh()` dari `next/cache` supaya kartu dirender ulang.
+  - `app/admin/tombol-status.tsx` (Client Component, `useActionState`): satu tombol besar per kartu, "Tandai Disiapkan" (biru) atau "Tandai Selesai". Selama proses, tombol nonaktif dengan teks "Menyimpan…". Kartu Selesai tanpa tombol. Form tetap jalan tanpa JS.
+  - pgTAP `supabase/tests/18_status_test.sql` lolos 24/24: 2 transisi sah, 7 transisi tidak sah (termasuk no-op dan update massal), `diperbarui_pada`, admin lewat role authenticated, filter `dari` basi, non-admin 0 baris, anon `42501`. Test 03, 04, 05, 11, 12, 13, 15, dan 16 tetap lolos (total 213 cek).
+  - Unit test `lib/status-pesanan.test.ts` (5). `npm run test:tz` lolos 78/78 di UTC dan Jakarta.
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node --env-file=.env.local scripts/uji-status.mjs` lolos 25/25 di `npm run dev` dan `npm run preview`. Yang dicek:
+    - Ketukan 1 → DB `disiapkan` dan `diperbarui_pada` naik, tombol berganti "Tandai Selesai". Ketukan 2 → `selesai`, tombol hilang.
+    - Form lama (`dari=baru`) dikirim ulang → pesan "sudah berubah", DB tetap `selesai`. Form diubah (`dari=selesai`, `dibatalkan`, id bukan uuid) → "Permintaan tidak valid". Field tujuan palsu diabaikan. 3 ketukan paralel → tepat satu langkah.
+    - REST dengan token admin: `baru→selesai`, `disiapkan→baru`, dan `selesai→baru` = 400 `P0001`, sedangkan `baru→disiapkan` = 200.
+    - Tanpa login: Server Action diarahkan ke `/login` tanpa mengubah DB, dan PATCH = 401 `42501`. Non-admin tidak melihat tombol, dan form admin yang dikirim ulang tidak mengubah DB.
+    - Mutation test:
+      - Trigger dinonaktifkan → 3 cek REST gagal.
+      - Filter `eq('status', dari)` dihapus → semua cek tetap lolos, karena trigger menolak no-op.
+      - Filter dihapus dan trigger mati → 6 cek gagal, termasuk form basi yang membuat status mundur ke `disiapkan`.
+  - Regresi (admin sementara dari `buat-akun-admin.mjs`, lalu dihapus):
+    - dev: `uji-daftar-pesanan`, `uji-login`, `uji-rls`, dan `uji-proxy-sesi` lolos.
+    - preview: `uji-daftar-pesanan`, `uji-login`, dan `uji-proxy-sesi` lolos.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /admin`), dan `wrangler deploy --dry-run` sukses. Tidak ada `sb_secret_` di `.next/static` maupun `.open-next/assets`.
+  - Catatan:
+    - Migration diterapkan dengan `supabase migration up`, bukan `supabase db reset`, karena reset akan menghapus akun lokal `rina@ailene.test`.
+    - Sisa pesanan "Uji RLS" (3) sudah dihapus manual, dan tabel `orders` lokal kembali kosong.
+- **Belum dicek:**
+  - Ketukan di HP/tablet sungguhan, serta tampilan tombol dan status pending di browser (tidak ada browser). Diganti dengan POST form tanpa JS dan review kelas Tailwind (`min-h-12`, `w-full`).
+  - `supabase db reset` dari database kosong dengan migration baru (lihat catatan).
+  - `supabase test db` sendiri (masalah bind mount DinD yang sama dengan item 3).
+  - Supabase cloud dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 19. Pesanan baru muncul otomatis
+[x] 19. Pesanan baru muncul otomatis
 - **Cakupan:** Pakai Supabase Realtime (atau polling sebagai cadangan) supaya pesanan baru muncul tanpa reload. Pesanan berstatus `Baru` ditandai mencolok secara visual (PRD R-5).
 - **Cek:**
   - Dengan `/admin` terbuka di tablet, buat pesanan dari HP. Pesanan muncul di tempat yang benar dalam beberapa detik tanpa reload.
   - Pesanan `Baru` terlihat jelas berbeda dari `Disiapkan` dan `Selesai`.
   - Setelah layar HP terkunci lalu dibuka lagi, daftar menyusul pesanan yang masuk selama terkunci.
   - Realtime tidak membocorkan data. Klien anon yang subscribe ke `orders` tidak menerima event.
+- **Status (19 Des 2026):**
+  - Migration `20261219120000_realtime_orders.sql`: `orders` masuk publication `supabase_realtime` (`order_items` tidak ikut). RLS dan grant item 5 tidak diubah. Realtime menyaring event INSERT/UPDATE per subscriber dengan RLS, jadi hanya admin (`orders_select_admin`) yang menerimanya. Event DELETE tidak disaring RLS, tetapi payload-nya hanya `id` (replica identity default) dan klien tidak punya hak delete. Hal ini dicatat di komentar migration. Diterapkan dengan `supabase migration up`.
+  - Event hanya dipakai sebagai sinyal. `app/admin/pembaruan-otomatis.tsx` (Client Component) berlangganan INSERT dan UPDATE `orders` dengan filter `tanggal_ambil=eq.<hari ini WIB>`, lalu memanggil `router.refresh()` dengan debounce 300 ms. Daftar tetap dimuat dan diurutkan di server lewat `ambilPesananHariIni`, dan isi payload (nama/WA) tidak dipakai di klien. UPDATE ikut dipantau supaya perubahan status dari perangkat lain juga terlihat.
+  - Cara menyusul pesanan yang terlewat:
+    - Refresh setiap kali channel (kembali) `SUBSCRIBED`, termasuk yang pertama.
+    - Refresh saat `visibilitychange` → visible (layar dibuka), `online`, dan `pageshow` dari bfcache.
+    - Polling cadangan 30 detik selama Realtime tidak tersambung.
+    - Setelah tengah malam, `tanggal` baru dari refresh membuat effect berlangganan ulang dengan filter baru.
+  - Logika murni ada di `lib/pembaruan-otomatis.ts`: pemetaan status channel, kapan perlu refresh, jeda polling, `filterTanggal` (hanya `YYYY-MM-DD`), dan debounce `buatPenunda`.
+  - Indikator di header `/admin`: `data-realtime` "● Langsung" (hijau) atau "Menyambung ulang…".
+  - Tampilan `Baru` (`daftar-pesanan.tsx`): `border-2` + `ring-2` amber, latar amber muda, bayangan, dan titik amber berdenyut (`data-tanda-baru`, `motion-safe:animate-ping`). "Baru: n" di ringkasan ditebalkan amber kalau n > 0. `Disiapkan` tetap berbingkai biru tipis, `Selesai` pudar.
+  - pgTAP `supabase/tests/19_realtime_test.sql` lolos 8/8: `orders` ada di publication, tabel lain tidak, RLS aktif, tidak ada policy select anon, policy admin, replica identity default, dan tanpa hak delete. Test 03–18 tetap lolos (total 221 cek).
+  - Unit test `lib/pembaruan-otomatis.test.ts` (6). `npm run test:tz` lolos 84/84 di UTC dan Jakarta.
+  - Uji `PATH=$HOME/.local/bin:$PATH BASE_URL=... node --env-file=.env.local scripts/uji-realtime.mjs` lolos 18/18 di `npm run dev` dan `npm run preview` (`TANPA_HTTP=1` hanya menjalankan bagian Realtime). Yang dicek:
+    - Tiga subscriber WebSocket dari Node (anon, non-admin login, admin login). Pesanan di-seed lewat psql. Admin menerima INSERT dalam 5 detik dengan payload yang cocok, dan juga UPDATE `baru→disiapkan`. Filter `tanggal_ambil=eq.<hari ini>` bekerja.
+    - Anon dan non-admin tidak menerima event apa pun, dan nama pelanggan tidak terkirim ke mereka.
+    - Cookie sesi tidak HttpOnly, dan `createBrowserClient` (`@supabase/ssr`) yang hanya memakai cookie hasil login `/login` (tanpa `setAuth` manual) menerima INSERT sebagai admin. Ini memastikan komponen browser tidak diam-diam tersambung sebagai anon.
+    - HTTP: `/admin` memuat `data-realtime` dengan tanggal WIB. Pesanan yang masuk setelah halaman dimuat tampil saat dimuat ulang, dan urutan `data-id` = `order by jam_slot, dibuat_pada, id`. Kartu Baru punya `ring-2` + `data-tanda-baru`, kartu Disiapkan tidak.
+    - Mutation test:
+      - Policy select anon `using (true)` sementara → 2 cek gagal (anon menerima event berisi nama).
+      - `orders` dikeluarkan dari publication → 4 cek admin gagal.
+      - Keduanya sudah dikembalikan.
+  - Regresi (admin sementara dari `buat-akun-admin.mjs`, lalu dihapus):
+    - dev: `uji-status`, `uji-daftar-pesanan`, `uji-login`, `uji-proxy-sesi`, `uji-rls` lolos.
+    - preview: `uji-status` 25/25, `uji-daftar-pesanan` 26/26, `uji-login`, `uji-proxy-sesi` lolos.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /admin`), dan `wrangler deploy --dry-run` sukses.
+  - Catatan:
+    - Run pertama uji Realtime setelah migration melewatkan INSERT pertama ke admin. Log container Realtime menunjukkan tenant baru diinisialisasi saat subscriber pertama bergabung. Run-run berikutnya lolos. Inilah alasan komponen melakukan refresh setiap kali `SUBSCRIBED`, supaya pesanan di celah antara render server dan subscribe tidak terlewat.
+    - **Cek rahasia di bundle berubah:** supabase-js sekarang ikut ke bundle klien, dan kodenya berisi literal `startsWith("sb_secret_")`. Jadi `grep sb_secret_` menemukan 1 file di `.next/static` dan `.open-next/assets`. Cek yang benar sekarang adalah mencari nilai `SUPABASE_SECRET_KEY` dari `.env.local` (`grep -rlF "$KEY"`): 0 file di keduanya. Item 21 ("cari `sb_secret` di DevTools") perlu mencari nilai kunci, bukan prefiksnya.
+    - 2 pesanan "Uji RLS" dari regresi sudah dihapus manual, dan tabel `orders` lokal kembali kosong.
+- **Belum dicek:**
+  - Tablet + HP sungguhan: pesanan muncul tanpa reload, kunci/buka layar, dan tampilan kartu Baru serta indikator (tidak ada browser). Diganti dengan subscriber Node, simulasi `createBrowserClient` dengan cookie login, GET ulang `/admin` (yang dilakukan `router.refresh`), unit test logika menyusul, dan review kelas Tailwind.
+  - Perilaku `router.refresh()`, event `visibilitychange`/`online`/`pageshow`, dan polling cadangan di browser sungguhan.
+  - `supabase db reset` dari database kosong dengan migration baru (reset menghapus akun lokal, sama seperti item 18).
+  - `supabase test db` sendiri (masalah bind mount DinD yang sama dengan item 3).
+  - Realtime di Supabase cloud (publication lewat migration perlu dipastikan aktif di dashboard Database > Publications) dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
-[ ] 20. Link WhatsApp ke pelanggan
+[x] 20. Link WhatsApp ke pelanggan
 - **Cakupan:** Nomor WhatsApp di kartu pesanan bisa diketuk dan membuka `https://wa.me/628...` (PRD R-6).
 - **Cek:**
   - Nomor yang disimpan dalam format `08...`, `628...`, atau `+628...` semuanya membuka chat ke nomor yang benar.
   - Di HP, link membuka aplikasi WhatsApp.
+- **Status (19 Des 2026):**
+  - Database tidak diubah. Nomor sudah selalu tersimpan `628…` (trigger + constraint item 12), RLS item 5 tetap berlaku.
+  - `lib/pesanan-admin.ts` → `linkWa(nomor)`: memakai ulang `normalisasiNomorWa` (`lib/pelanggan.ts`, aturan sama dengan trigger DB), jadi `08…`, `628…`, `+62 812-…`, titik, dan kurung semuanya menjadi `https://wa.me/628…` (hanya digit, tanpa `+`). Nomor tidak valid → `null`, dan kartu menampilkan teks tanpa link.
+  - `app/admin/daftar-pesanan.tsx` → komponen `NomorWa`: `<a data-wa href="https://wa.me/…" target="_blank" rel="noopener noreferrer">` biasa (bukan `next/link`, karena tujuannya di luar app). Isinya teks `+62 812-3456-7890` + badge hijau "Chat WA", `aria-label="Chat WhatsApp <nama> (…)"`, area ketuk `min-h-11` (44px). Tab baru supaya `/admin` dan Realtime tetap terbuka. Tanpa teks pembuka (`?text=`).
+  - Unit test di `lib/pesanan-admin.test.ts` (+2): 6 penulisan nomor yang sama menghasilkan link yang sama, batas panjang 628 + 8 dan + 11 digit, serta 9 input tidak valid ditolak (termasuk `javascript:`, URL lain, dan `?text=`). `npm run test:tz` lolos 86/86 di UTC dan Jakarta. Mutation test: `linkWa` memakai nomor mentah → 1 test gagal.
+  - Uji HTTP `PATH=$HOME/.local/bin:$PATH BASE_URL=... node --env-file=.env.local scripts/uji-wa.mjs` lolos 37/37 di `npm run dev` dan `npm run preview`.
+    - Seed lewat psql dengan input mentah `0812…`, `62813…`, dan `+62 857-xxxx-xxxx` (nomor acak), lalu dicek: DB menyimpan `628…`, `href` = `https://wa.me/` + nomor dari psql, pola `^https://wa.me/628\d{8,11}$`, `target`, `rel`, `aria-label`, `min-h-11`, teks link, dan jumlah link = jumlah kartu.
+    - Tanpa login = 307 `/login` tanpa `wa.me`. Non-admin tidak melihat kartu maupun link. Pesanan dan user uji terhapus.
+    - Mutation test di dev: link dimatikan (kembali ke teks) → 25 cek gagal. Kode dikembalikan.
+  - Regresi (admin sementara dari `buat-akun-admin.mjs`, lalu dihapus):
+    - dev: `uji-daftar-pesanan`, `uji-status`, `uji-login`, `uji-proxy-sesi`, `uji-realtime` (`TANPA_HTTP=1`) lolos.
+    - preview: `uji-daftar-pesanan`, `uji-status`, `uji-login` 13/13, `uji-proxy-sesi` 12/12 lolos.
+    - Tabel `orders` lokal kosong lagi dan tidak ada user `uji-*` yang tersisa.
+  - `npm run lint`, `tsc --noEmit`, `npm run build` (`ƒ /admin`), dan `wrangler deploy --dry-run` sukses. Nilai `SUPABASE_SECRET_KEY` tidak ada di `.next/static` maupun `.open-next/assets` (0 file).
+  - Catatan: `underline` awalnya dipasang di `<a>`, sehingga badge "Chat WA" (anak flex) ikut bergaris bawah, dan `no-underline` tidak bisa membatalkannya. Garis bawah dipindah ke span nomor saja. Setelah itu build, `uji-wa` (dev dan preview), regresi preview, dry-run, dan cek kunci rahasia dijalankan ulang, dan semuanya lolos.
+- **Belum dicek:**
+  - Mengetuk link di HP sungguhan sampai aplikasi WhatsApp terbuka ke chat yang benar (tidak ada HP/browser). Diganti cek `href` `wa.me` dan atributnya di HTML.
+  - Redirect `wa.me` → `api.whatsapp.com` tidak dicoba (tidak ada request ke layanan luar).
+  - Supabase cloud dan URL `*.workers.dev` (belum ada project cloud dan akun Cloudflare).
 
 ## Rilis
 

@@ -1,0 +1,23 @@
+-- Item 19: pesanan baru muncul otomatis di /admin (PRD R-5).
+--
+-- Tabel orders dimasukkan ke publication supabase_realtime supaya halaman
+-- /admin bisa berlangganan Postgres Changes. Klien hanya memakai event
+-- sebagai sinyal untuk memuat ulang daftar dari server (router.refresh),
+-- bukan untuk menampilkan isi payload.
+--
+-- Keamanan: RLS dan grant item 5 tidak diubah. Realtime memeriksa RLS untuk
+-- setiap subscriber sebelum mengirim event INSERT/UPDATE, jadi hanya admin
+-- (orders_select_admin -> is_admin()) yang menerima event. Anon dan user
+-- non-admin tidak menerima apa pun (diuji di scripts/uji-realtime.mjs).
+--
+-- Catatan DELETE: Realtime tidak menerapkan RLS pada event DELETE, tetapi
+-- dengan replica identity default payload-nya hanya berisi primary key (id
+-- uuid), tanpa nama atau nomor WhatsApp. Klien juga tidak bisa menghapus
+-- pesanan (tidak ada grant/policy delete). Opsi publish publication tidak
+-- diubah karena publication ini dipakai bersama oleh tabel lain nanti.
+--
+-- order_items sengaja tidak ikut: create_order menyisipkan orders dan
+-- order_items dalam satu transaksi, jadi saat event orders tiba, item-nya
+-- sudah ter-commit dan ikut terbaca oleh refresh.
+
+alter publication supabase_realtime add table public.orders;

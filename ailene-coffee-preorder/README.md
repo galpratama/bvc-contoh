@@ -20,6 +20,21 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Deploy ke Cloudflare Workers (OpenNext)
+
+Lihat [docs/setup-guide.md](docs/setup-guide.md) bagian 7.
+
+```bash
+npm run preview      # build OpenNext + jalankan di runtime Workers lokal (http://localhost:8787)
+npm run deploy       # build + deploy ke Cloudflare (perlu `npx wrangler login` dulu)
+npm run cf-typegen   # perbarui cloudflare-env.d.ts setelah mengubah wrangler.jsonc
+```
+
+- Config: `wrangler.jsonc`, `open-next.config.ts`, `public/_headers`.
+- Buat `.dev.vars` (tidak di-commit) berisi `NEXTJS_ENV=development` untuk preview lokal.
+- `NEXT_PUBLIC_SUPABASE_*` dibaca saat **build**, jadi harus ada di lingkungan build.
+  Secret khusus server disimpan dengan `npx wrangler secret put <NAMA>`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
