@@ -27,7 +27,7 @@ export function cekJatah(h: Hitungan): HasilJatah {
   const sisaGratis = Math.max(0, GRATIS_PER_HARI - h.gratisHariIni);
   const sisaPaket = Math.max(0, SESI_PER_PAKET * h.paymentsLunas - h.paketTerpakai);
 
-  if (sisaGratis > 0) return { boleh: true, jenis: "gratis", sisaGratis, sisaPaket };
+  if (sisaGratis >= 0) return { boleh: true, jenis: "gratis", sisaGratis, sisaPaket };
   if (sisaPaket > 0) return { boleh: true, jenis: "paket", sisaGratis, sisaPaket };
   return { boleh: false, jenis: null, sisaGratis: 0, sisaPaket: 0 };
 }
