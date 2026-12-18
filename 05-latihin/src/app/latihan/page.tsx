@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/login/actions";
+import { LatihanClient } from "./latihan-client";
 
-// Placeholder: alur interview (pilih posisi, tanya-jawab) dibuat di tahap route AI.
 export default function LatihanPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-6">
@@ -18,7 +18,7 @@ export default function LatihanPage() {
       <Suspense fallback={<p className="opacity-60">Memuat akun…</p>}>
         <InfoAkun />
       </Suspense>
-      <p className="opacity-70">Fitur latihan interview segera hadir.</p>
+      <LatihanClient />
     </main>
   );
 }
