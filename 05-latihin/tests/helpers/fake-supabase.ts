@@ -1,10 +1,14 @@
 // Tiruan kecil client Supabase (in-memory) untuk tes route.
 // Hanya mendukung rantai query yang dipakai route: insert/select/update/delete,
-// eq, order, single, maybeSingle. Constraint unique(session_id, nomor) di answers
+// eq, order, single, maybeSingle, dan select(..., { count: "exact", head: true }). Constraint unique(session_id, nomor) di answers
 // ditiru supaya perilaku submit ganda bisa dites.
 
 type Row = Record<string, unknown>;
-type Hasil = { data: unknown; error: { code?: string; message: string } | null };
+type Hasil = {
+  data: unknown;
+  count?: number;
+  error: { code?: string; message: string } | null;
+};
 
 const DEFAULT: Record<string, () => Row> = {
   sessions: () => ({
@@ -23,6 +27,7 @@ class Query implements PromiseLike<Hasil> {
   private filters: [string, unknown][] = [];
   private urut: { kolom: string; naik: boolean } | null = null;
   private mode: "many" | "single" | "maybe" = "many";
+  private hanyaHitung = false;
 
   constructor(
     private tables: Record<string, Row[]>,
@@ -45,7 +50,8 @@ class Query implements PromiseLike<Hasil> {
     this.op = "delete";
     return this;
   }
-  select() {
+  select(...args: [kolom?: string, opsi?: { count?: "exact"; head?: boolean }]) {
+    if (args[1]?.head) this.hanyaHitung = true;
     return this;
   }
   eq(kolom: string, nilai: unknown) {
@@ -105,6 +111,7 @@ class Query implements PromiseLike<Hasil> {
     }
 
     let hasil = rows.filter(this.cocok);
+    if (this.hanyaHitung) return { data: null, count: hasil.length, error: null };
     if (this.urut) {
       const { kolom, naik } = this.urut;
       hasil = [...hasil].sort((a, b) => ((a[kolom] as number) - (b[kolom] as number)) * (naik ? 1 : -1));
@@ -126,7 +133,7 @@ class Query implements PromiseLike<Hasil> {
 }
 
 export function buatFakeDb() {
-  const tables: Record<string, Row[]> = { sessions: [], answers: [] };
+  const tables: Record<string, Row[]> = { sessions: [], answers: [], pemakaian: [], payments: [] };
   return {
     tables,
     from: (table: string) => new Query(tables, table),

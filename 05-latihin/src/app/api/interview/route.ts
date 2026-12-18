@@ -4,15 +4,16 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BATAS_JAWABAN, DAFTAR_POSISI, panjangJawaban } from "@/lib/interview";
 import { AiGagal, buatPertanyaanPertama, nilaiJawaban, type RiwayatJawaban } from "@/lib/interview-ai";
+import { kembalikanJatah, pakaiJatah } from "@/lib/jatah";
 
 // POST /api/interview
-//   { aksi: "mulai", posisi }              -> pertanyaan 1
+//   { aksi: "mulai", posisi }              -> cek kuota, lalu pertanyaan 1
 //   { aksi: "jawab", session_id, jawaban } -> feedback + pertanyaan berikut, atau ringkasan di jawaban ke-5
 //
 // User diverifikasi dari cookie sesi (publishable key). Penulisan ke DB memakai
 // secret key karena RLS hanya mengizinkan user membaca; user_id selalu diambil
 // dari sesi login, tidak pernah dari body.
-// Kuota belum dicek di sini (tahap berikutnya, lihat PLAN.md).
+// Kuota dipotong sekali per sesi, saat "mulai", sebelum AI dipanggil (src/lib/jatah.ts).
 
 const Body = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("mulai"), posisi: z.enum(DAFTAR_POSISI) }),
@@ -23,7 +24,45 @@ function balas(status: number, body: Record<string, unknown>) {
   return Response.json(body, { status });
 }
 
+/** Pesan API saat batas belanja bulanan / saldo Console habis (menurut dokumentasi Console). */
+const POLA_PESAN_BATAS_BELANJA = /usage limits?|credit balance/i;
+
+/**
+ * Error karena batas belanja bulanan atau saldo Console habis.
+ *
+ * Bentuk utama (dokumentasi Console): HTTP 400, tipe `invalid_request_error`, dan pesan
+ * menyebut "usage limits" atau "credit balance". 400 lain (mis. parameter salah) BUKAN
+ * batas belanja, jadi pesannya wajib cocok.
+ *
+ * Cadangan: sinyal terstruktur yang dikenal SDK (status 402, tipe `billing_error`,
+ * error_code berisi "spend_limit").
+ */
+function kenaBatasBelanja(e: unknown): boolean {
+  if (!(e instanceof APIError)) return false;
+
+  if (e.status === 400) {
+    return (
+      e.type === "invalid_request_error" &&
+      POLA_PESAN_BATAS_BELANJA.test(e.apiMessage ?? e.message)
+    );
+  }
+
+  return (
+    e.status === 402 || e.type === "billing_error" || (e.errorCode ?? "").includes("spend_limit")
+  );
+}
+
 function gagalAi(e: unknown) {
+  if (kenaBatasBelanja(e)) {
+    const err = e as APIError;
+    console.error("[interview] BATAS BELANJA Claude tercapai:", err.status, err.type, err.errorCode);
+    return balas(503, {
+      kode: "AI_BATAS_BELANJA",
+      error:
+        "Layanan AI LatihIn sedang istirahat karena batas pemakaian bulanan tercapai. " +
+        "Kuotamu tidak terpakai untuk permintaan ini. Coba lagi nanti, ya.",
+    });
+  }
   if (e instanceof AiGagal) {
     console.error("[interview] AI gagal:", e.message);
   } else if (e instanceof APIError) {
@@ -88,11 +127,31 @@ export async function POST(request: Request) {
       return balas(500, { kode: "DB", error: "Gagal membuat sesi." });
     }
 
+    // Kuota dicek SEBELUM memanggil AI. Baris sesi dibuat dulu karena
+    // pemakaian.session_id adalah foreign key ke sessions.
+    const batalkanSesi = async () => {
+      await kembalikanJatah(db, sesi.id);
+      await db.from("sessions").delete().eq("id", sesi.id);
+    };
+
+    let jatah;
+    try {
+      jatah = await pakaiJatah(db, userId, sesi.id);
+    } catch (e) {
+      console.error("[interview] gagal mengecek kuota:", e);
+      await batalkanSesi();
+      return balas(500, { kode: "DB", error: "Gagal mengecek kuota." });
+    }
+    if (!jatah.ok) {
+      await db.from("sessions").delete().eq("id", sesi.id);
+      return balas(402, { kode: "KUOTA_HABIS", error: "Kuota hari ini habis" });
+    }
+
     let pertanyaan: string;
     try {
       pertanyaan = await buatPertanyaanPertama(ai, body.posisi);
     } catch (e) {
-      await db.from("sessions").delete().eq("id", sesi.id);
+      await batalkanSesi();
       return gagalAi(e);
     }
 

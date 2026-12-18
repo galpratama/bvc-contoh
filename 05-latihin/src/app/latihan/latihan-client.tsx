@@ -14,16 +14,73 @@ type Tahap =
 
 class BelumLogin extends Error {}
 
+/** Error dari API dengan kode, mis. KUOTA_HABIS atau AI_BATAS_BELANJA. */
+class GagalApi extends Error {
+  constructor(
+    public kode: string | null,
+    pesan: string,
+  ) {
+    super(pesan);
+  }
+}
+
+type Pesan = { kode: string | null; teks: string };
+
 async function panggil(body: unknown) {
-  const res = await fetch("/api/interview", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/interview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new GagalApi(null, "Koneksi terputus. Periksa internetmu lalu coba lagi.");
+  }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) throw new BelumLogin("Sesi login habis.");
-  if (!res.ok) throw new Error(data.error ?? "Terjadi kesalahan. Coba lagi.");
+  if (!res.ok) {
+    throw new GagalApi(data.kode ?? null, data.error ?? "Terjadi kesalahan. Coba lagi.");
+  }
   return data;
+}
+
+function KotakPesan({ pesan }: { pesan: Pesan }) {
+  if (pesan.kode === "KUOTA_HABIS") {
+    return (
+      <div role="alert" className="flex flex-col gap-3 rounded-md border border-current/25 p-4">
+        <p className="font-medium">{pesan.teks}</p>
+        <p className="text-sm opacity-75">
+          Kuota gratis 5 sesi per hari akan terisi lagi besok. Mau latihan sekarang? Beli paket 20 sesi.
+        </p>
+        {/* TODO: sambungkan ke /api/mayar/invoice (tahap pembayaran). */}
+        <button
+          type="button"
+          className="w-fit rounded-md bg-foreground px-4 py-2 font-medium text-background"
+        >
+          Beli 20 sesi
+        </button>
+      </div>
+    );
+  }
+
+  if (pesan.kode === "AI_BATAS_BELANJA") {
+    return (
+      <div
+        role="status"
+        className="rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+      >
+        <p className="font-medium">Latihan sedang rehat sebentar ☕</p>
+        <p className="mt-1 opacity-80">{pesan.teks}</p>
+      </div>
+    );
+  }
+
+  return (
+    <p role="alert" className="text-sm text-red-600">
+      {pesan.teks}
+    </p>
+  );
 }
 
 export function LatihanClient() {
@@ -32,14 +89,18 @@ export function LatihanClient() {
   const [posisi, setPosisi] = useState<string>(DAFTAR_POSISI[0]);
   const [jawaban, setJawaban] = useState("");
   const [memuat, setMemuat] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Pesan | null>(null);
 
   function tanganiError(e: unknown) {
     if (e instanceof BelumLogin) {
       router.push("/login?next=/latihan");
       return;
     }
-    setError((e as Error).message);
+    if (e instanceof GagalApi) {
+      setError({ kode: e.kode, teks: e.message });
+      return;
+    }
+    setError({ kode: null, teks: "Terjadi kesalahan. Coba lagi." });
   }
 
   async function mulai() {
@@ -110,7 +171,7 @@ export function LatihanClient() {
         >
           {memuat ? "Menyiapkan pertanyaan…" : "Mulai latihan"}
         </button>
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {error && <KotakPesan pesan={error} />}
       </section>
     );
   }
@@ -162,7 +223,7 @@ export function LatihanClient() {
               {memuat ? "Menilai…" : "Kirim jawaban"}
             </button>
           </div>
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {error && <KotakPesan pesan={error} />}
         </form>
       )}
 

@@ -11,8 +11,16 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("@anthropic-ai/sdk", () => {
+  // Meniru field APIError SDK asli yang dipakai route: status, type, errorCode, apiMessage.
   class APIError extends Error {
-    status?: number;
+    constructor(
+      public status: number,
+      public type: string | null,
+      public errorCode: string | null = null,
+      public apiMessage: string | null = null,
+    ) {
+      super(`${status} ${type} ${apiMessage ?? ""}`);
+    }
   }
   class Anthropic {
     messages = { parse: m.parse };
@@ -31,7 +39,20 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => m.db,
 }));
 
+import { APIError } from "@anthropic-ai/sdk";
 import { POST } from "@/app/api/interview/route";
+
+// Konstruktor APIError tiruan (status, type, errorCode, apiMessage) berbeda dari SDK asli.
+const ApiErrorTiruan = APIError as unknown as new (
+  status: number,
+  type: string | null,
+  errorCode?: string | null,
+  apiMessage?: string | null,
+) => Error;
+
+// Bentuk dari dokumentasi Console: HTTP 400 invalid_request_error.
+const batasBelanja400 = (pesan: string) =>
+  new ApiErrorTiruan(400, "invalid_request_error", null, pesan);
 
 // ---------------------------------------------------------------- helper
 const SINTA = "11111111-1111-4111-8111-111111111111";
@@ -224,11 +245,141 @@ describe("POST /api/interview", () => {
     expect(ulang.status).toBe(200);
   });
 
-  it("kalau Claude gagal saat mulai, sesi tidak tersisa di DB", async () => {
+  it("kalau Claude gagal saat mulai, sesi dan pemakaian tidak tersisa di DB", async () => {
     login(SINTA);
     m.parse.mockRejectedValueOnce(new Error("jaringan putus"));
     const res = await POST(req({ aksi: "mulai", posisi: "Frontend Developer junior" }));
     expect(res.status).toBe(502);
     expect(db.tables.sessions).toHaveLength(0);
+    expect(db.tables.pemakaian).toHaveLength(0);
+  });
+});
+
+describe("POST /api/interview: kuota", () => {
+  async function mulai() {
+    return POST(req({ aksi: "mulai", posisi: "Frontend Developer junior" }));
+  }
+
+  it("mulai sesi mencatat satu baris pemakaian gratis", async () => {
+    login(SINTA);
+    claudeBalas({ pertanyaan: "P1" });
+    const data = await (await mulai()).json();
+
+    expect(db.tables.pemakaian).toHaveLength(1);
+    expect(db.tables.pemakaian[0]).toMatchObject({
+      user_id: SINTA,
+      session_id: data.session_id,
+      jenis: "gratis",
+    });
+  });
+
+  it("sesi ke-6 hari ini ditolak 402 'Kuota hari ini habis' tanpa memanggil Claude", async () => {
+    login(SINTA);
+    for (let i = 1; i <= 5; i++) {
+      claudeBalas({ pertanyaan: `P${i}` });
+      expect((await mulai()).status).toBe(200);
+    }
+    expect(m.parse).toHaveBeenCalledTimes(5);
+
+    const res = await mulai();
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({ kode: "KUOTA_HABIS", error: "Kuota hari ini habis" });
+    expect(m.parse).toHaveBeenCalledTimes(5);
+    expect(db.tables.sessions).toHaveLength(5);
+    expect(db.tables.pemakaian).toHaveLength(5);
+  });
+
+  it("sesudah gratis habis, payment lunas membuat sesi ke-6 tercatat jenis paket", async () => {
+    login(SINTA);
+    db.tables.payments.push({ id: crypto.randomUUID(), user_id: SINTA, status: "lunas" });
+    for (let i = 1; i <= 6; i++) {
+      claudeBalas({ pertanyaan: `P${i}` });
+      expect((await mulai()).status).toBe(200);
+    }
+    expect(db.tables.pemakaian.map((p) => p.jenis)).toEqual([
+      "gratis", "gratis", "gratis", "gratis", "gratis", "paket",
+    ]);
+  });
+
+  it("batas belanja (400 invalid_request_error, 'usage limits'): 503 ramah, kuota dikembalikan", async () => {
+    login(SINTA);
+    m.parse.mockRejectedValueOnce(
+      batasBelanja400(
+        "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.",
+      ),
+    );
+
+    const res = await mulai();
+    expect(res.status).toBe(503);
+    const data = await res.json();
+    expect(data.kode).toBe("AI_BATAS_BELANJA");
+    expect(data.error).toMatch(/batas pemakaian/);
+    expect(db.tables.sessions).toHaveLength(0);
+    expect(db.tables.pemakaian).toHaveLength(0);
+  });
+
+  it("batas belanja (400 invalid_request_error, 'credit balance'): 503", async () => {
+    login(SINTA);
+    m.parse.mockRejectedValueOnce(
+      batasBelanja400(
+        "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
+      ),
+    );
+    const res = await mulai();
+    expect(res.status).toBe(503);
+    expect((await res.json()).kode).toBe("AI_BATAS_BELANJA");
+  });
+
+  it.each([
+    ["parameter salah", "max_tokens: must be less than or equal to 128000"],
+    ["model tidak ada", "model: claude-tidak-ada is not a valid model"],
+    ["pesan kosong", ""],
+  ])("400 invalid_request_error lain (%s) BUKAN batas belanja: 502", async (_nama, pesan) => {
+    login(SINTA);
+    m.parse.mockRejectedValueOnce(batasBelanja400(pesan));
+    const res = await mulai();
+    expect(res.status).toBe(502);
+    expect((await res.json()).kode).toBe("AI_GAGAL");
+  });
+
+  it("400 dengan pesan 'credit balance' tapi tipe lain BUKAN batas belanja: 502", async () => {
+    login(SINTA);
+    m.parse.mockRejectedValueOnce(
+      new ApiErrorTiruan(400, "api_error", null, "credit balance check skipped"),
+    );
+    const res = await mulai();
+    expect(res.status).toBe(502);
+  });
+
+  it("batas belanja saat menjawab: 503 ramah, jawaban dihapus supaya bisa dikirim ulang", async () => {
+    login(SINTA);
+    claudeBalas({ pertanyaan: "P1" });
+    const { session_id } = await (await mulai()).json();
+
+    m.parse.mockRejectedValueOnce(batasBelanja400("You have reached your specified API usage limits."));
+    const res = await POST(req({ aksi: "jawab", session_id, jawaban: "J1" }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).kode).toBe("AI_BATAS_BELANJA");
+    expect(db.tables.answers).toHaveLength(0);
+  });
+
+  it.each([
+    ["402 Payment Required", new ApiErrorTiruan(402, "billing_error")],
+    ["error_code spend_limit (429)", new ApiErrorTiruan(429, "rate_limit_error", "enforced_spend_limit_reached")],
+  ])("cadangan: sinyal terstruktur SDK %s juga dikenali", async (_nama, err) => {
+    login(SINTA);
+    m.parse.mockRejectedValueOnce(err);
+    const res = await mulai();
+    expect(res.status).toBe(503);
+    expect((await res.json()).kode).toBe("AI_BATAS_BELANJA");
+  });
+
+  it("error Claude lain (500, atau 429 rate limit biasa) tetap 502", async () => {
+    login(SINTA);
+    m.parse.mockRejectedValueOnce(new ApiErrorTiruan(500, "api_error"));
+    expect((await mulai()).status).toBe(502);
+
+    m.parse.mockRejectedValueOnce(new ApiErrorTiruan(429, "rate_limit_error"));
+    expect((await mulai()).status).toBe(502);
   });
 });
