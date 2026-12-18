@@ -1,6 +1,6 @@
 // Tiruan kecil client Supabase (in-memory) untuk tes route.
 // Hanya mendukung rantai query yang dipakai route: insert/select/update/delete,
-// eq, order, single, maybeSingle, dan select(..., { count: "exact", head: true }). Constraint unique(session_id, nomor) di answers
+// eq, in, order, single, maybeSingle, dan select(..., { count: "exact", head: true }). Constraint unique(session_id, nomor) di answers
 // ditiru supaya perilaku submit ganda bisa dites.
 
 type Row = Record<string, unknown>;
@@ -25,6 +25,7 @@ class Query implements PromiseLike<Hasil> {
   private op: "select" | "insert" | "update" | "delete" = "select";
   private payload: Row = {};
   private filters: [string, unknown][] = [];
+  private filtersIn: [string, unknown[]][] = [];
   private urut: { kolom: string; naik: boolean } | null = null;
   private mode: "many" | "single" | "maybe" = "many";
   private hanyaHitung = false;
@@ -58,6 +59,10 @@ class Query implements PromiseLike<Hasil> {
     this.filters.push([kolom, nilai]);
     return this;
   }
+  in(kolom: string, nilai: unknown[]) {
+    this.filtersIn.push([kolom, nilai]);
+    return this;
+  }
   order(kolom: string, opsi?: { ascending?: boolean }) {
     this.urut = { kolom, naik: opsi?.ascending ?? true };
     return this;
@@ -78,7 +83,9 @@ class Query implements PromiseLike<Hasil> {
     return Promise.resolve(this.jalan()).then(onOk, onErr);
   }
 
-  private cocok = (r: Row) => this.filters.every(([k, v]) => r[k] === v);
+  private cocok = (r: Row) =>
+    this.filters.every(([k, v]) => r[k] === v) &&
+    this.filtersIn.every(([k, vs]) => vs.includes(r[k]));
 
   private jalan(): Hasil {
     const rows = this.tables[this.table];

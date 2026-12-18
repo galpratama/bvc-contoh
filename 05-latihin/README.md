@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LatihIn
 
-## Getting Started
+Latihan interview kerja pertama dengan AI: 5 pertanyaan, feedback per jawaban, ringkasan di akhir.
+Spesifikasi di [SPEC.md](SPEC.md), rencana teknis di [PLAN.md](PLAN.md).
 
-First, run the development server:
+Stack: Next.js 16 + TypeScript + Tailwind, Supabase (`@supabase/ssr`), Claude API, Mayar API V2 (sandbox).
+
+## Menjalankan lokal
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # isi nilainya, jangan di-commit
+npm run dev                  # http://localhost:3000
+npm test                     # Vitest (Claude & Mayar memakai tiruan, tanpa panggilan sungguhan)
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Migration database: jalankan `supabase/migrations/0001_init.sql` di Supabase SQL Editor.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Variabel lingkungan: lihat `.env.example`. Hanya `NEXT_PUBLIC_SUPABASE_URL` dan
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` yang boleh berawalan `NEXT_PUBLIC_`; semua key lain
+(`SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `MAYAR_API_KEY`, `MAYAR_WEBHOOK_TOKEN`) hanya di server.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Webhook Mayar
 
-## Learn More
+Route: `POST /api/mayar/webhook?token=<MAYAR_WEBHOOK_TOKEN>`
+(daftarkan URL lengkap ini di dashboard Mayar → Integration → Webhook).
 
-To learn more about Next.js, take a look at the following resources:
+Alur:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Kalau `MAYAR_WEBHOOK_TOKEN` diisi, `?token=` wajib sama. Salah atau tidak ada → **401**.
+   Kalau env kosong, webhook diterima dengan peringatan di log (token bersifat opsional).
+2. Event selain `payment.received` → 200 `{"hasil":"diabaikan"}`.
+3. `transactionId` dari payload dicocokkan ke `payments.mayar_transaction_id`.
+   Tidak ketemu → **404** `TRANSAKSI_TIDAK_DIKENAL`. Tanpa transactionId → **400**.
+4. Status **dicek ulang** ke `GET {MAYAR_BASE_URL}/invoices/{mayar_invoice_id}` dengan
+   `MAYAR_API_KEY`. Invoice id diambil dari baris `payments` kita, bukan dari payload.
+   Log: `status dicek ke API Mayar: <status>` (key tidak pernah dicetak).
+5. `paid` dan `amount` sama dengan `payments.harga` → `payments.status = 'lunas'`.
+   `unpaid` → tidak berubah. `closed` → `kedaluwarsa`. API Mayar gagal → **502** (Mayar mengirim ulang).
+6. Idempoten: update hanya berlaku untuk baris `status = 'menunggu'`. Sisa paket dihitung dari
+   jumlah payments lunas (`src/lib/jatah.ts`), jadi webhook dobel tidak menambah sesi dua kali.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Penulisan ke `payments` memakai `SUPABASE_SECRET_KEY` (client admin) karena webhook tidak punya sesi user.
 
-## Deploy on Vercel
+### Asumsi bentuk payload `payment.received`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Dokumentasi Mayar ([integration/webhook](https://docs.mayar.id/integration/webhook)) hanya
+menyebut nama event dan beberapa field (`data.id` "Id webhook", `data.status` boolean), tanpa contoh
+payload lengkap. Karena itu payload dibaca hati-hati:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Nama event dibaca dari `event` (atau `event.received`, sesuai penamaan di tabel dokumentasi).
+  Kalau tidak ada, payload tetap diproses karena status akhirnya dicek ke API.
+- transactionId dicari berurutan di **`data.transactionId`**, lalu `data.transaction_id`, lalu
+  `data.id`. Semua kandidat hanya dipakai untuk mencocokkan `payments.mayar_transaction_id`
+  (nilai `data.transactionId` dari respons Create Invoice); nilai yang tidak dikenal diabaikan.
+- `data.status`, nominal, dan email di payload **tidak dipercaya**. Keputusan lunas hanya dari
+  respons Get Invoice Detail (`data.status === "paid"`, `data.amount`).
+
+Begitu akun sandbox ada: kirim satu pembayaran percobaan, lihat payload asli di log/Mayar dashboard,
+lalu sesuaikan `kandidatTransactionId()` di `src/lib/mayar.ts` dan tes
+`tests/mayar-webhook-route.test.ts` kalau nama field-nya berbeda.
+
+### Mengirim webhook palsu ke localhost
+
+Jalankan `npm run dev`, lalu (ganti token dengan nilai `MAYAR_WEBHOOK_TOKEN` di `.env.local`):
+
+```bash
+# transactionId karangan -> 404 TRANSAKSI_TIDAK_DIKENAL (tidak ada panggilan ke Mayar)
+curl -i -X POST "http://localhost:3000/api/mayar/webhook?token=ISI_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"event":"payment.received","data":{"id":"evt-palsu","transactionId":"trx-karangan-123","status":true}}'
+
+# token salah -> 401
+curl -i -X POST "http://localhost:3000/api/mayar/webhook?token=salah" \
+  -H "Content-Type: application/json" \
+  -d '{"event":"payment.received","data":{"transactionId":"trx-karangan-123"}}'
+
+# event lain -> 200 {"hasil":"diabaikan"}
+curl -i -X POST "http://localhost:3000/api/mayar/webhook?token=ISI_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"event":"payment.reminder","data":{"transactionId":"trx-karangan-123"}}'
+```
+
+Untuk transactionId yang **ada** di tabel `payments` (lihat lewat Supabase Table Editor), server
+akan memanggil API Mayar untuk verifikasi. Tanpa key sandbox yang valid hasilnya **502**, dan
+`payments` tidak berubah. Itu memang perilaku yang benar: webhook palsu tidak bisa mengaktifkan paket.
