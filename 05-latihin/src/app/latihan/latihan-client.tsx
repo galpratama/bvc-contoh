@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BATAS_JAWABAN, DAFTAR_POSISI, JUMLAH_PERTANYAAN, panjangJawaban } from "@/lib/interview";
+import { BeliPaket } from "./beli-paket";
 
 type Tanya = { nomor: number; pertanyaan: string };
 type Selesai = { nomor: number; pertanyaan: string; jawaban: string; feedback: string };
@@ -53,13 +54,7 @@ function KotakPesan({ pesan }: { pesan: Pesan }) {
         <p className="text-sm opacity-75">
           Kuota gratis 5 sesi per hari akan terisi lagi besok. Mau latihan sekarang? Beli paket 20 sesi.
         </p>
-        {/* TODO: sambungkan ke /api/mayar/invoice (tahap pembayaran). */}
-        <button
-          type="button"
-          className="w-fit rounded-md bg-foreground px-4 py-2 font-medium text-background"
-        >
-          Beli 20 sesi
-        </button>
+        <BeliPaket />
       </div>
     );
   }
