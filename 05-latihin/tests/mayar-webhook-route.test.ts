@@ -4,11 +4,12 @@ import { buatFakeDb, type FakeDb } from "./helpers/fake-supabase";
 // ---------------------------------------------------------------- tiruan
 // Tidak ada panggilan ke API Mayar sungguhan: fetch global diganti tiruan.
 // Webhook tidak punya sesi user: hanya client admin (secret key) yang dipakai.
-const m = vi.hoisted(() => ({ db: null as unknown, adminDipanggil: 0 }));
+const m = vi.hoisted(() => ({ db: null as unknown, adminDipanggil: 0, adminGagal: false }));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => {
     m.adminDipanggil++;
+    if (m.adminGagal) throw new Error("Variabel lingkungan SUPABASE_SECRET_KEY belum diisi");
     return m.db;
   },
 }));
@@ -80,6 +81,7 @@ beforeEach(() => {
   db = buatFakeDb();
   m.db = db;
   m.adminDipanggil = 0;
+  m.adminGagal = false;
   fetchTiruan = vi.fn();
   vi.stubGlobal("fetch", fetchTiruan);
   vi.stubEnv("MAYAR_API_KEY", KEY);
@@ -219,6 +221,14 @@ describe("POST /api/mayar/webhook", () => {
     expect(logs.some((l) => l.includes("status dicek ke API Mayar: paid"))).toBe(true);
     expect(logs.join("\n")).not.toContain(KEY);
     expect(logs.join("\n")).not.toContain(TOKEN);
+  });
+
+  it("SUPABASE_SECRET_KEY belum dipasang: 500 KONFIGURASI, bukan crash", async () => {
+    m.adminGagal = true;
+    const res = await webhook(payloadBayar());
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ kode: "KONFIGURASI" });
+    expect(fetchTiruan).not.toHaveBeenCalled();
   });
 
   it("tanpa MAYAR_WEBHOOK_TOKEN, webhook tetap diterima (token opsional) tapi diberi peringatan", async () => {

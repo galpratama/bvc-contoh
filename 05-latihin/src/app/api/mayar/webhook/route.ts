@@ -74,7 +74,13 @@ export async function POST(request: Request) {
   }
 
   // 3. Cocokkan dengan payments milik kita.
-  const db = createAdminClient();
+  let db;
+  try {
+    db = createAdminClient();
+  } catch (e) {
+    log("konfigurasi Supabase belum lengkap:", (e as Error).message);
+    return balas(500, { kode: "KONFIGURASI" });
+  }
   const { data: rows, error: errCari } = await db
     .from("payments")
     .select("id, user_id, harga, status, mayar_invoice_id, mayar_transaction_id")

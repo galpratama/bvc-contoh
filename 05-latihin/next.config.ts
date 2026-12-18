@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents & partialPrefetching sengaja dimatikan: belum didukung OpenNext
+  // Cloudflare (halaman hang di runtime Workers). Lacak:
+  // https://github.com/opennextjs/opennextjs-cloudflare/pull/1318
   turbopack: {
     rules: {
       "*.css": {

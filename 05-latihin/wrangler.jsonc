@@ -1,0 +1,31 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "latihin",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-12-16",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference service binding, nama harus sama dengan nama Worker.
+			// Lihat https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "latihin"
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	// Variabel runtime yang BUKAN rahasia. Secret (ANTHROPIC_API_KEY, MAYAR_API_KEY,
+	// SUPABASE_SECRET_KEY, MAYAR_WEBHOOK_TOKEN) TIDAK ditulis di sini:
+	// pasang dengan `npx wrangler secret put <NAMA>` (lihat README.md bagian Deploy).
+	"vars": {
+		"MAYAR_BASE_URL": "https://api.mayar.io/hl/v2",
+		// ISI sebelum deploy, kalau kosong route membalas 500 "belum dikonfigurasi".
+		"ANTHROPIC_MODEL": "",
+		"PAKET_HARGA": ""
+	}
+}

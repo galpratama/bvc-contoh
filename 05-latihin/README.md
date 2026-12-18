@@ -21,6 +21,78 @@ Variabel lingkungan: lihat `.env.example`. Hanya `NEXT_PUBLIC_SUPABASE_URL` dan
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` yang boleh berawalan `NEXT_PUBLIC_`; semua key lain
 (`SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `MAYAR_API_KEY`, `MAYAR_WEBHOOK_TOKEN`) hanya di server.
 
+## Deploy ke Cloudflare Workers (OpenNext)
+
+Worker bernama **`latihin`**, konfigurasi di `wrangler.jsonc` dan `open-next.config.ts`.
+
+```bash
+npm run preview   # build + jalankan di runtime Workers lokal (http://localhost:8787)
+npm run deploy    # build + deploy (butuh `npx wrangler login` dulu)
+npx wrangler deploy --dry-run   # cek bundle & binding tanpa upload (setelah npm run build:cf)
+```
+
+Selalu pakai `npm run preview` / `npm run deploy` / `npm run build:cf`, **jangan** langsung
+`npx opennextjs-cloudflare build && npx opennextjs-cloudflare deploy`. OpenNext menyalin semua isi
+`.env*` (termasuk secret di `.env.local`) ke `.open-next/cloudflare/next-env.mjs` yang ikut ke kode
+Worker; `build:cf` menjalankan `scripts/strip-server-env.mjs` supaya yang tersisa hanya `NEXT_PUBLIC_*`.
+Cek ulang kapan saja dengan `node scripts/check-bundle-secrets.mjs .open-next`.
+
+### Variabel build-time (`NEXT_PUBLIC_`)
+
+Diisi **saat build** dan di-inline ke kode browser, jadi harus tersedia di mesin/CI yang menjalankan
+`npm run deploy` (lewat `.env.local`, `.env.production`, atau env CI):
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+Mengubahnya butuh build + deploy ulang.
+
+### Secret runtime
+
+Dipasang sekali di Cloudflare, **tidak** ditulis di `wrangler.jsonc` maupun di-commit:
+
+```bash
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put MAYAR_API_KEY
+npx wrangler secret put SUPABASE_SECRET_KEY
+npx wrangler secret put MAYAR_WEBHOOK_TOKEN
+```
+
+| Secret | Dipakai oleh |
+|---|---|
+| `ANTHROPIC_API_KEY` | `/api/interview` (Claude) |
+| `MAYAR_API_KEY` | `/api/mayar/invoice`, `/api/mayar/webhook` (key sandbox selama latihan) |
+| `SUPABASE_SECRET_KEY` | semua route yang menulis DB (client admin) |
+| `MAYAR_WEBHOOK_TOKEN` | `?token=` di URL webhook. Kalau tidak dipasang, webhook diterima tanpa token |
+
+Variabel runtime yang bukan rahasia ada di `wrangler.jsonc` → `vars`:
+`MAYAR_BASE_URL` (sandbox), **`ANTHROPIC_MODEL`** dan **`PAKET_HARGA`** (masih kosong, isi sebelum
+deploy, kalau kosong route membalas 500 "belum dikonfigurasi").
+
+Untuk `npm run preview` lokal, wrangler **tidak** membaca secret dari `.env.local`. Buat `.dev.vars`
+(sudah di-gitignore) berisi keempat secret + `ANTHROPIC_MODEL` dan `PAKET_HARGA`, dengan format sama
+seperti `.env.local`.
+
+### Setelah deploy: ganti URL webhook Mayar
+
+URL webhook di dashboard Mayar (Integration → Webhook, atau `POST /hl/v2/webhooks/update`)
+**harus diganti** ke alamat workers.dev hasil deploy:
+
+```
+https://latihin.<subdomain-akun>.workers.dev/api/mayar/webhook?token=<MAYAR_WEBHOOK_TOKEN>
+```
+
+`<subdomain-akun>` muncul di output `npm run deploy`. Kalau nanti pakai domain sendiri, ganti lagi.
+
+### Catatan kompatibilitas
+
+- `cacheComponents` / `partialPrefetching` dimatikan di `next.config.ts`: dengan opsi itu halaman
+  hang di runtime Workers (belum didukung OpenNext, lihat opennextjs-cloudflare#1318).
+- `src/proxy.ts` (Next 16 selalu runtime Node.js) memicu peringatan OpenNext "Node.js middleware
+  support is experimental". Di preview lokal berjalan normal (refresh sesi + redirect `/latihan` → `/login`).
+- Tanpa R2 incremental cache dan tanpa binding Images (app tidak memakai ISR/optimasi gambar).
+- Ukuran bundle (`--dry-run`): sekitar 1,6 MB gzip, di bawah batas 3 MB paket Workers gratis.
+
 ## Webhook Mayar
 
 Route: `POST /api/mayar/webhook?token=<MAYAR_WEBHOOK_TOKEN>`
