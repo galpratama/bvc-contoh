@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ailene Coffee — Seduh pelan, nikmati senja</title>
+  <meta name="description" content="Ailene Coffee, kedai kopi di Jl. Senja No. 12, Bandung. Lihat menu dan harga, lalu reservasi meja lewat WhatsApp.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --kopi: #4a2e1f;
+      --kopi-muda: #8b5e3c;
+      --krem: #f5ecdf;
+      --krem-tua: #eadcc6;
+      --olive: #6b7a3a;
+      --olive-tua: #55612e;
+      --teks: #2b1d14;
+      --teks-lembut: #5c4a3d;
+      --putih: #fffaf3;
+      --radius: 14px;
+      --gutter: clamp(16px, 5vw, 24px);
+      --jarak: clamp(56px, 12vw, 96px);
+      --font-judul: "Fraunces", Georgia, "Times New Roman", serif;
+      --font-isi: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      font-family: var(--font-isi);
+      font-size: 1.0625rem;
+      line-height: 1.65;
+      color: var(--teks);
+      background: var(--krem);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    h1, h2, h3 { font-family: var(--font-judul); color: var(--kopi); line-height: 1.2; margin: 0 0 .5em; }
+    h2 { font-size: clamp(1.75rem, 6vw, 2.25rem); }
+    h3 { font-size: 1.25rem; }
+    p { margin: 0 0 1em; }
+    a { color: var(--olive-tua); }
+    :focus-visible { outline: 3px solid var(--olive); outline-offset: 3px; border-radius: 6px; }
+
+    .wadah { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 var(--gutter); }
+    section { padding: var(--jarak) 0; }
+    .label {
+      display: inline-block;
+      font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--olive-tua); margin-bottom: .5rem;
+    }
+
+    /* Tombol */
+    .tombol {
+      display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      min-height: 48px; padding: 0 1.5rem;
+      font: 700 1rem var(--font-isi);
+      color: var(--putih); background: var(--olive);
+      border: 0; border-radius: 999px; text-decoration: none; cursor: pointer;
+      transition: background .2s, transform .2s;
+    }
+    .tombol:hover { background: var(--olive-tua); }
+    .tombol:active { transform: scale(.98); }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(245, 236, 223, .94);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--krem-tua);
+    }
+    .header-isi { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; }
+    .logo { font-family: var(--font-judul); font-weight: 700; font-size: 1.2rem; color: var(--kopi); text-decoration: none; white-space: nowrap; }
+    nav ul { display: flex; gap: .25rem; list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+    nav ul::-webkit-scrollbar { display: none; }
+    nav a {
+      display: block; padding: .5rem .6rem; font-size: .9rem; font-weight: 600;
+      color: var(--teks-lembut); text-decoration: none; white-space: nowrap; border-radius: 8px;
+    }
+    nav a:hover { color: var(--kopi); background: var(--krem-tua); }
+    .nav-ringkas { display: none; }
+    @media (max-width: 599px) {
+      .nav-lengkap { display: none; }
+      .nav-ringkas { display: block; }
+    }
+
+    /* Hero */
+    #hero {
+      padding: clamp(72px, 18vw, 140px) 0;
+      text-align: center;
+      color: var(--krem);
+      background:
+        radial-gradient(ellipse at 50% 110%, rgba(214, 140, 69, .55), transparent 60%),
+        linear-gradient(180deg, #3a2418 0%, var(--kopi) 55%, #6e4429 100%);
+    }
+    #hero .label { color: #cdd6a4; }
+    #hero h1 { color: var(--putih); font-size: clamp(2.25rem, 10vw, 3.75rem); margin-bottom: .4em; }
+    #hero p { max-width: 32ch; margin: 0 auto 2rem; color: #ecdcc6; font-size: 1.1rem; }
+
+    /* Menu */
+    .menu-grup + .menu-grup { margin-top: 2.5rem; }
+    .menu-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 600px) { .menu-grid { grid-template-columns: 1fr 1fr; } }
+    .menu-item {
+      background: var(--putih); border-radius: var(--radius); padding: 1.25rem;
+      border: 1px solid var(--krem-tua);
+    }
+    .menu-item .baris { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+    .menu-item h4 { margin: 0; font-family: var(--font-judul); font-size: 1.1rem; color: var(--kopi); }
+    .menu-item .harga { font-weight: 700; color: var(--olive-tua); white-space: nowrap; }
+    .menu-item p { margin: .35rem 0 0; font-size: .95rem; color: var(--teks-lembut); }
+
+    /* Tentang */
+    #tentang { background: var(--putih); }
+    #tentang p { color: var(--teks-lembut); }
+
+    /* Galeri */
+    .galeri-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 600px) { .galeri-grid { grid-template-columns: 1fr 1fr; } }
+    .foto {
+      margin: 0; aspect-ratio: 4 / 3; border-radius: var(--radius);
+      display: flex; align-items: flex-end; padding: 1rem;
+      color: var(--putih); font-weight: 600; font-size: .95rem;
+    }
+    .foto-1 { background: linear-gradient(135deg, #8b5e3c, #4a2e1f); }
+    .foto-2 { background: linear-gradient(135deg, #a3ad6c, #55612e); }
+    .foto-3 { background: linear-gradient(135deg, #d39b62, #8b5e3c); }
+    .foto-4 { background: linear-gradient(135deg, #6b7a3a, #3a2418); }
+    .catatan { font-size: .85rem; color: var(--teks-lembut); margin-top: 1rem; }
+
+    /* Reservasi */
+    #reservasi { background: var(--krem-tua); }
+    form { display: grid; gap: 1rem; background: var(--putih); padding: clamp(1.25rem, 5vw, 2rem); border-radius: var(--radius); }
+    .dua-kolom { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 480px) { .dua-kolom { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-weight: 700; font-size: .95rem; margin-bottom: .35rem; color: var(--kopi); }
+    input {
+      width: 100%; min-height: 48px; padding: .6rem .9rem;
+      font: inherit; color: var(--teks); background: var(--krem);
+      border: 1.5px solid var(--krem-tua); border-radius: 10px;
+    }
+    input:focus { outline: none; border-color: var(--olive); box-shadow: 0 0 0 3px rgba(107, 122, 58, .25); }
+    .pesan-info { margin: 0; font-size: .9rem; color: var(--teks-lembut); }
+    .pesan-peringatan { margin: 0; font-size: .9rem; color: #8a3b12; font-weight: 600; }
+    .pesan-peringatan:empty { display: none; }
+    form .tombol { width: 100%; }
+
+    /* Lokasi */
+    .kartu-lokasi { background: var(--putih); border-radius: var(--radius); padding: clamp(1.25rem, 5vw, 2rem); border: 1px solid var(--krem-tua); }
+    address { font-style: normal; margin-bottom: 1.25rem; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; }
+    th, td { text-align: left; padding: .6rem 0; border-bottom: 1px solid var(--krem-tua); }
+    td { text-align: right; font-weight: 700; color: var(--kopi); }
+    th { font-weight: 600; color: var(--teks-lembut); }
+
+    /* Footer */
+    footer { background: var(--kopi); color: #e3d3bd; padding: 2.5rem 0; text-align: center; font-size: .95rem; }
+    footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.5rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+    footer a { color: var(--krem); font-weight: 600; text-decoration: none; display: inline-block; padding: .5rem 0; }
+    footer a:hover { text-decoration: underline; }
+    footer p { margin: 0; color: #c9b59b; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="wadah header-isi">
+      <a class="logo" href="#hero">Ailene Coffee</a>
+      <nav aria-label="Navigasi utama">
+        <ul class="nav-lengkap">
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#tentang">Tentang</a></li>
+          <li><a href="#galeri">Galeri</a></li>
+          <li><a href="#reservasi">Reservasi</a></li>
+          <li><a href="#lokasi">Lokasi</a></li>
+        </ul>
+        <ul class="nav-ringkas">
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#reservasi">Reservasi</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="hero">
+      <div class="wadah">
+        <span class="label">Kedai kopi di Bandung</span>
+        <h1>Seduh pelan, nikmati senja</h1>
+        <p>Kopi seduhan tangan, camilan hangat, dan sudut yang tenang untuk menutup hari.</p>
+        <a class="tombol" href="#menu">Lihat Menu</a>
+      </div>
+    </section>
+
+    <section id="menu">
+      <div class="wadah">
+        <span class="label">Menu</span>
+        <h2>Yang kami seduh dan sajikan</h2>
+
+        <div class="menu-grup">
+          <h3>Kopi</h3>
+          <div class="menu-grid">
+            <article class="menu-item">
+              <div class="baris"><h4>Kopi Susu Senja</h4><span class="harga">Rp 22.000</span></div>
+              <p>Espresso, susu segar, dan gula aren. Manisnya pas.</p>
+            </article>
+            <article class="menu-item">
+              <div class="baris"><h4>Pour Over Java Preanger</h4><span class="harga">Rp 28.000</span></div>
+              <p>Biji kopi dari dataran tinggi Jawa Barat, diseduh manual.</p>
+            </article>
+            <article class="menu-item">
+              <div class="baris"><h4>Es Kopi Aren Olive</h4><span class="harga">Rp 25.000</span></div>
+              <p>Kopi dingin dengan aren dan sedikit garam laut.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="menu-grup">
+          <h3>Makanan</h3>
+          <div class="menu-grid">
+            <article class="menu-item">
+              <div class="baris"><h4>Roti Bakar Gula Aren</h4><span class="harga">Rp 20.000</span></div>
+              <p>Roti tebal, mentega, dan siraman gula aren.</p>
+            </article>
+            <article class="menu-item">
+              <div class="baris"><h4>Pisang Goreng Keju</h4><span class="harga">Rp 18.000</span></div>
+              <p>Pisang kepok renyah dengan parutan keju.</p>
+            </article>
+            <article class="menu-item">
+              <div class="baris"><h4>Nasi Goreng Kampung</h4><span class="harga">Rp 32.000</span></div>
+              <p>Nasi goreng bumbu rumahan, telur ceplok, dan kerupuk.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tentang">
+      <div class="wadah">
+        <span class="label">Tentang Kami</span>
+        <h2>Berawal dari secangkir kopi sore</h2>
+        <p>Ailene Coffee lahir dari kebiasaan sederhana Rina: menyeduh kopi pelan-pelan sambil menunggu senja di teras rumah. Teman dan tetangga mulai ikut mampir, dan teras kecil itu lama-lama butuh tempat yang lebih luas.</p>
+        <p>Kini di Jl. Senja No. 12, kami menyajikan kopi dari petani Jawa Barat yang kami seduh dengan sabar. Tidak terburu-buru, karena menurut kami rasa terbaik datang dari proses yang tenang.</p>
+        <p>Datanglah untuk bekerja, mengobrol, atau sekadar duduk diam memandangi langit Bandung yang berubah warna. Kursi selalu ada untukmu.</p>
+      </div>
+    </section>
+
+    <section id="galeri">
+      <div class="wadah">
+        <span class="label">Galeri</span>
+        <h2>Suasana kedai</h2>
+        <div class="galeri-grid">
+          <figure class="foto foto-1" role="img" aria-label="Foto placeholder: ruang dalam kedai">Ruang dalam</figure>
+          <figure class="foto foto-2" role="img" aria-label="Foto placeholder: teras dan tanaman">Teras &amp; tanaman</figure>
+          <figure class="foto foto-3" role="img" aria-label="Foto placeholder: barista menyeduh kopi">Meja seduh</figure>
+          <figure class="foto foto-4" role="img" aria-label="Foto placeholder: suasana senja">Senja di kedai</figure>
+        </div>
+        <p class="catatan">Foto asli menyusul.</p>
+      </div>
+    </section>
+
+    <section id="reservasi">
+      <div class="wadah">
+        <span class="label">Reservasi</span>
+        <h2>Pesan meja lewat WhatsApp</h2>
+        <form id="form-reservasi" novalidate>
+          <div>
+            <label for="nama">Nama</label>
+            <input id="nama" name="nama" type="text" autocomplete="name" required maxlength="60" placeholder="Nama kamu">
+          </div>
+          <div class="dua-kolom">
+            <div>
+              <label for="tanggal">Tanggal</label>
+              <input id="tanggal" name="tanggal" type="date" required>
+            </div>
+            <div>
+              <label for="jam">Jam</label>
+              <input id="jam" name="jam" type="time" required>
+            </div>
+          </div>
+          <div>
+            <label for="jumlah">Jumlah orang</label>
+            <input id="jumlah" name="jumlah" type="number" inputmode="numeric" min="1" max="20" required placeholder="2">
+          </div>
+          <p class="pesan-peringatan" id="peringatan" role="alert"></p>
+          <p class="pesan-info">Data tidak disimpan. Tombol di bawah membuka WhatsApp dengan pesan yang sudah terisi.</p>
+          <button class="tombol" type="submit">Kirim via WhatsApp</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="lokasi">
+      <div class="wadah">
+        <span class="label">Lokasi</span>
+        <h2>Mampir ke kedai</h2>
+        <div class="kartu-lokasi">
+          <address>Jl. Senja No. 12, Bandung<br><small>(alamat contoh)</small></address>
+          <table>
+            <caption class="label" style="text-align:left">Jam buka</caption>
+            <tr><th scope="row">Senin – Jumat</th><td>07.00 – 22.00</td></tr>
+            <tr><th scope="row">Sabtu – Minggu</th><td>08.00 – 23.00</td></tr>
+          </table>
+          <a class="tombol" href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Senja+No.+12+Bandung" target="_blank" rel="noopener">Buka di Google Maps</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wadah">
+      <ul>
+        <li><a href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a></li>
+        <li><a href="https://tiktok.com/" target="_blank" rel="noopener">TikTok</a></li>
+        <li><a href="https://wa.me/6281200000000" target="_blank" rel="noopener">WhatsApp</a></li>
+      </ul>
+      <p>&copy; <span id="tahun">2026</span> Ailene Coffee. Bandung.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var NOMOR_WA = "6281200000000";
+      var form = document.getElementById("form-reservasi");
+      var tanggal = document.getElementById("tanggal");
+      var jam = document.getElementById("jam");
+      var peringatan = document.getElementById("peringatan");
+
+      document.getElementById("tahun").textContent = new Date().getFullYear();
+
+      // Tanggal minimal = hari ini (waktu lokal, bukan UTC)
+      var kini = new Date();
+      var pad = function (n) { return String(n).padStart(2, "0"); };
+      tanggal.min = kini.getFullYear() + "-" + pad(kini.getMonth() + 1) + "-" + pad(kini.getDate());
+
+      // Jam buka: Sen–Jum 07–22, Sab–Min 08–23
+      function jamBuka(tgl) {
+        var hari = tgl.getDay(); // 0 = Minggu, 6 = Sabtu
+        return (hari === 0 || hari === 6) ? { buka: 8, tutup: 23 } : { buka: 7, tutup: 22 };
+      }
+
+      function cekJam() {
+        peringatan.textContent = "";
+        if (!tanggal.value || !jam.value) return true;
+        var tgl = new Date(tanggal.value + "T00:00:00");
+        var j = jamBuka(tgl);
+        var bagian = jam.value.split(":");
+        var menit = Number(bagian[0]) * 60 + Number(bagian[1]);
+        if (menit < j.buka * 60 || menit >= j.tutup * 60) {
+          peringatan.textContent = "Di hari itu kami buka " + pad(j.buka) + ".00 – " + pad(j.tutup) + ".00. Silakan pilih jam lain.";
+          return false;
+        }
+        return true;
+      }
+
+      tanggal.addEventListener("change", cekJam);
+      jam.addEventListener("change", cekJam);
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+        if (!cekJam()) {
+          jam.focus();
+          return;
+        }
+
+        var tgl = new Date(tanggal.value + "T00:00:00");
+        var tanggalTeks = tgl.toLocaleDateString("id-ID", {
+          weekday: "long", day: "numeric", month: "long", year: "numeric"
+        });
+
+        var pesan =
+          "Halo Ailene Coffee, saya ingin reservasi:\n" +
+          "Nama: " + form.nama.value.trim() + "\n" +
+          "Tanggal: " + tanggalTeks + "\n" +
+          "Jam: " + jam.value.replace(":", ".") + "\n" +
+          "Jumlah orang: " + form.jumlah.value;
+
+        window.open("https://wa.me/" + NOMOR_WA + "?text=" + encodeURIComponent(pesan), "_blank", "noopener");
+      });
+    })();
+  </script>
+</body>
+</html>
