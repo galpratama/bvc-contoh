@@ -34,8 +34,8 @@ npx wrangler deploy --dry-run   # cek bundle & binding tanpa upload (setelah npm
 Selalu pakai `npm run preview` / `npm run deploy` / `npm run build:cf`, **jangan** langsung
 `npx opennextjs-cloudflare build && npx opennextjs-cloudflare deploy`. OpenNext menyalin semua isi
 `.env*` (termasuk secret di `.env.local`) ke `.open-next/cloudflare/next-env.mjs` yang ikut ke kode
-Worker; `build:cf` menjalankan `scripts/strip-server-env.mjs` supaya yang tersisa hanya `NEXT_PUBLIC_*`.
-Cek ulang kapan saja dengan `node scripts/check-bundle-secrets.mjs .open-next`.
+Worker; `build:cf` menjalankan `scripts/strip-server-env.mjs` supaya yang tersisa hanya `NEXT_PUBLIC_*`,
+lalu `scripts/check-bundle-secrets.mjs .open-next`. Baris terakhirnya harus "AMAN: tidak ada secret di hasil build". Kalau ada secret, build berhenti.
 
 ### Variabel build-time (`NEXT_PUBLIC_`)
 

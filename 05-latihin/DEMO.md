@@ -58,7 +58,7 @@ alur AI dan pembayaran hanya terbukti lewat tes otomatis dengan Claude/Mayar tir
 - [ ] **Keamanan key**:
   - key Claude, Mayar, dan Supabase secret hanya di server, tanpa awalan `NEXT_PUBLIC_` (`.env.example`, `src/lib/supabase/admin.ts` memakai `server-only`)
   - di Workers dipasang sebagai secret (`wrangler secret put`)
-  - `npm run build:cf` membuang secret dari bundle Worker, dicek dengan `node scripts/check-bundle-secrets.mjs .open-next`
+  - `npm run build:cf` membuang secret dari bundle Worker, lalu mengeceknya. Baris terakhir harus "AMAN: tidak ada secret di hasil build"
 - [ ] **RLS**:
   - `supabase/migrations/0001_init.sql`: RLS aktif di keempat tabel, user hanya punya policy SELECT untuk baris miliknya, GRANT eksplisit
   - Siapkan screenshot halaman RLS di Supabase dashboard

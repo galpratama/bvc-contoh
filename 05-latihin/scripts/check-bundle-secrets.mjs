@@ -33,8 +33,15 @@ if (folder.length === 0) {
   console.error("Pemakaian: node scripts/check-bundle-secrets.mjs <folder> [...]");
   process.exit(2);
 }
+for (const dir of folder) {
+  if (!fs.existsSync(dir)) {
+    console.error(`[check-bundle-secrets] GAGAL: folder ${dir} tidak ada, jadi tidak ada yang dicek`);
+    process.exit(1);
+  }
+}
 if (nilai.size === 0) {
-  console.log("[check-bundle-secrets] tidak ada nilai secret di file env lokal untuk dicek");
+  console.log("[check-bundle-secrets] file env lokal tidak berisi secret, jadi tidak ada yang bisa bocor");
+  console.log("AMAN: tidak ada secret di hasil build");
   process.exit(0);
 }
 
@@ -50,7 +57,6 @@ let bocor = false;
 for (const [nama, v] of nilai) {
   let jumlah = 0;
   for (const dir of folder) {
-    if (!fs.existsSync(dir)) continue;
     for (const f of semuaFile(dir)) {
       if (fs.readFileSync(f).includes(v)) jumlah++;
     }
@@ -58,4 +64,5 @@ for (const [nama, v] of nilai) {
   console.log(`[check-bundle-secrets] ${nama}: ${jumlah === 0 ? "aman" : `DITEMUKAN di ${jumlah} file`}`);
   if (jumlah > 0) bocor = true;
 }
+console.log(bocor ? "BAHAYA: ada secret di hasil build, jangan deploy" : "AMAN: tidak ada secret di hasil build");
 process.exit(bocor ? 1 : 0);

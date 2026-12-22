@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "build:cf": "opennextjs-cloudflare build && node scripts/strip-server-env.mjs",
+    "build:cf": "opennextjs-cloudflare build && node scripts/strip-server-env.mjs && node scripts/check-bundle-secrets.mjs .open-next",
     "preview": "npm run build:cf && opennextjs-cloudflare preview",
     "deploy": "npm run build:cf && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
