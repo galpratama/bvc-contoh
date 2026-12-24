@@ -122,7 +122,12 @@ export function LatihanClient() {
     setMemuat(true);
     setError(null);
     try {
-      const data = await panggil({ aksi: "jawab", session_id: tahap.sessionId, jawaban });
+      const data = await panggil({
+        aksi: "jawab",
+        session_id: tahap.sessionId,
+        nomor: tahap.aktif.nomor,
+        jawaban,
+      });
       const baru: Selesai = { ...tahap.aktif, jawaban: jawaban.trim(), feedback: data.feedback };
       const riwayat = [...tahap.riwayat, baru];
       setJawaban("");

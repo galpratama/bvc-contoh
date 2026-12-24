@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   GRATIS_PER_HARI,
+  JatahDbError,
   SESI_PER_PAKET,
   cekJatah,
-  melebihiJatah,
   pakaiJatah,
   tanggalWIB,
 } from "@/lib/jatah";
@@ -15,8 +15,13 @@ const HARI_2 = new Date("2026-12-19T03:00:00Z"); // 10:00 WIB, 19 Des
 
 // pakaiJatah butuh session_id; FK ke sessions ditegakkan DB asli, di sini cukup id unik.
 function mulaiSesi(db: FakeDb, now: Date) {
-  return pakaiJatah(db as never, SINTA, crypto.randomUUID(), now);
+  vi.setSystemTime(now);
+  return pakaiJatah(db as never, SINTA, crypto.randomUUID());
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function lunaskanPayment(db: FakeDb, userId = SINTA) {
   db.tables.payments.push({ id: crypto.randomUUID(), user_id: userId, status: "lunas" });
@@ -58,13 +63,6 @@ describe("cekJatah (aturan murni)", () => {
       jenis: "paket",
       sisaPaket: 20,
     });
-  });
-
-  it("melebihiJatah mendeteksi request paralel yang ikut lolos", () => {
-    expect(melebihiJatah({ gratisHariIni: 5, paymentsLunas: 0, paketTerpakai: 0 }, "gratis")).toBe(false);
-    expect(melebihiJatah({ gratisHariIni: 6, paymentsLunas: 0, paketTerpakai: 0 }, "gratis")).toBe(true);
-    expect(melebihiJatah({ gratisHariIni: 5, paymentsLunas: 1, paketTerpakai: 20 }, "paket")).toBe(false);
-    expect(melebihiJatah({ gratisHariIni: 5, paymentsLunas: 1, paketTerpakai: 21 }, "paket")).toBe(true);
   });
 });
 
@@ -126,5 +124,13 @@ describe("pakaiJatah (dengan DB tiruan)", () => {
 
     for (let i = 1; i <= 5; i++) await mulaiSesi(db, HARI_1);
     expect(await mulaiSesi(db, HARI_1)).toEqual({ ok: false, alasan: "KUOTA_HABIS" });
+  });
+
+  it.each([
+    ["error database", { data: null, error: { message: "permission denied" } }],
+    ["hasil yang tidak dikenal", { data: null, error: null }],
+  ])("%s melempar JatahDbError, bukan meloloskan sesi", async (_nama, balasan) => {
+    const db = { rpc: async () => balasan };
+    await expect(pakaiJatah(db as never, SINTA, crypto.randomUUID())).rejects.toBeInstanceOf(JatahDbError);
   });
 });

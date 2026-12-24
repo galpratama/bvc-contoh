@@ -103,7 +103,7 @@ describe("POST /api/interview", () => {
     expect((await resMulai.json()).kode).toBe("BELUM_LOGIN");
 
     const resJawab = await POST(
-      req({ aksi: "jawab", session_id: crypto.randomUUID(), jawaban: "halo" }),
+      req({ aksi: "jawab", session_id: crypto.randomUUID(), nomor: 1, jawaban: "halo" }),
     );
     expect(resJawab.status).toBe(401);
 
@@ -115,7 +115,7 @@ describe("POST /api/interview", () => {
     login(SINTA);
 
     const res = await POST(
-      req({ aksi: "jawab", session_id: crypto.randomUUID(), jawaban: "a".repeat(1501) }),
+      req({ aksi: "jawab", session_id: crypto.randomUUID(), nomor: 1, jawaban: "a".repeat(1501) }),
     );
     expect(res.status).toBe(400);
     expect((await res.json()).kode).toBe("JAWABAN_TERLALU_PANJANG");
@@ -127,7 +127,7 @@ describe("POST /api/interview", () => {
     login(SINTA);
     // 1.501 emoji = 3.002 unit UTF-16, tetap ditolak sebagai 1.501 karakter.
     const res = await POST(
-      req({ aksi: "jawab", session_id: crypto.randomUUID(), jawaban: "🙂".repeat(1501) }),
+      req({ aksi: "jawab", session_id: crypto.randomUUID(), nomor: 1, jawaban: "🙂".repeat(1501) }),
     );
     expect(res.status).toBe(400);
   });
@@ -175,7 +175,7 @@ describe("POST /api/interview", () => {
 
     for (let n = 1; n <= 4; n++) {
       claudeBalas({ feedback: `F${n}`, pertanyaan_berikut: `P${n + 1}` });
-      const res = await POST(req({ aksi: "jawab", session_id: sessionId, jawaban: `Jawaban ${n}` }));
+      const res = await POST(req({ aksi: "jawab", session_id: sessionId, nomor: n, jawaban: `Jawaban ${n}` }));
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({
         nomor_dijawab: n,
@@ -187,7 +187,7 @@ describe("POST /api/interview", () => {
     }
 
     claudeBalas({ feedback: "F5", ringkasan: "Ringkasan: komunikasi jelas, perdalam testing." });
-    const res5 = await POST(req({ aksi: "jawab", session_id: sessionId, jawaban: "Jawaban 5" }));
+    const res5 = await POST(req({ aksi: "jawab", session_id: sessionId, nomor: 5, jawaban: "Jawaban 5" }));
     expect(res5.status).toBe(200);
     expect(await res5.json()).toMatchObject({
       nomor_dijawab: 5,
@@ -214,7 +214,7 @@ describe("POST /api/interview", () => {
     expect(m.parse).toHaveBeenCalledTimes(6);
 
     // Jawaban ke-6 ditolak karena sesi sudah selesai.
-    const res6 = await POST(req({ aksi: "jawab", session_id: sessionId, jawaban: "lagi" }));
+    const res6 = await POST(req({ aksi: "jawab", session_id: sessionId, nomor: 6, jawaban: "lagi" }));
     expect(res6.status).toBe(409);
     expect(m.parse).toHaveBeenCalledTimes(6);
   });
@@ -225,23 +225,23 @@ describe("POST /api/interview", () => {
     const mulai = await (await POST(req({ aksi: "mulai", posisi: "Frontend Developer junior" }))).json();
 
     login("22222222-2222-4222-8222-222222222222");
-    const res = await POST(req({ aksi: "jawab", session_id: mulai.session_id, jawaban: "curang" }));
+    const res = await POST(req({ aksi: "jawab", session_id: mulai.session_id, nomor: 1, jawaban: "curang" }));
     expect(res.status).toBe(404);
     expect(db.tables.answers).toHaveLength(0);
   });
 
-  it("kalau Claude gagal saat menilai, jawaban dihapus supaya bisa dikirim ulang", async () => {
+  it("kalau Claude gagal saat menilai, jawaban ditandai gagal dan bisa dikirim ulang", async () => {
     login(SINTA);
     claudeBalas({ pertanyaan: "P1" });
     const mulai = await (await POST(req({ aksi: "mulai", posisi: "Frontend Developer junior" }))).json();
 
     m.parse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, content: [] });
-    const gagal = await POST(req({ aksi: "jawab", session_id: mulai.session_id, jawaban: "J1" }));
+    const gagal = await POST(req({ aksi: "jawab", session_id: mulai.session_id, nomor: 1, jawaban: "J1" }));
     expect(gagal.status).toBe(502);
-    expect(db.tables.answers).toHaveLength(0);
+    expect(db.tables.answers[0]).toMatchObject({ status: "gagal", percobaan: 1 });
 
     claudeBalas({ feedback: "F1", pertanyaan_berikut: "P2" });
-    const ulang = await POST(req({ aksi: "jawab", session_id: mulai.session_id, jawaban: "J1" }));
+    const ulang = await POST(req({ aksi: "jawab", session_id: mulai.session_id, nomor: 1, jawaban: "J1" }));
     expect(ulang.status).toBe(200);
   });
 
@@ -252,6 +252,58 @@ describe("POST /api/interview", () => {
     expect(res.status).toBe(502);
     expect(db.tables.sessions).toHaveLength(0);
     expect(db.tables.pemakaian).toHaveLength(0);
+  });
+});
+
+describe("POST /api/interview: batas panggilan AI per sesi", () => {
+  async function mulai() {
+    login(SINTA);
+    claudeBalas({ pertanyaan: "P1" });
+    const res = await POST(req({ aksi: "mulai", posisi: "Frontend Developer junior" }));
+    return (await res.json()).session_id as string;
+  }
+  const jawab = (session_id: string, nomor: number) =>
+    POST(req({ aksi: "jawab", session_id, nomor, jawaban: "J" }));
+
+  it("20 kiriman nomor 1 bersamaan: satu memanggil AI, sisanya 409", async () => {
+    const id = await mulai();
+    m.parse.mockResolvedValue({
+      stop_reason: "end_turn",
+      parsed_output: { feedback: "F1", pertanyaan_berikut: "P2" },
+      content: [],
+    });
+
+    const status = (await Promise.all(Array.from({ length: 20 }, () => jawab(id, 1)))).map((r) => r.status);
+
+    expect(status.filter((s) => s === 200)).toHaveLength(1);
+    expect(status.filter((s) => s === 409)).toHaveLength(19);
+    expect(m.parse).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([0, 2, 6])("nomor %i ditolak saat pertanyaan aktif nomor 1", async (nomor) => {
+    const id = await mulai();
+    expect((await jawab(id, nomor)).status).toBe(409);
+    expect(m.parse).toHaveBeenCalledTimes(1);
+  });
+
+  it("nomor 1 yang datang telat tidak terbaca sebagai jawaban nomor 2", async () => {
+    const id = await mulai();
+    claudeBalas({ feedback: "F1", pertanyaan_berikut: "P2" });
+    expect((await jawab(id, 1)).status).toBe(200);
+    expect((await jawab(id, 1)).status).toBe(409);
+    expect(db.tables.answers).toHaveLength(1);
+  });
+
+  it("AI gagal terus: tiga percobaan, lalu 429 tanpa memanggil AI, dan jatah tidak kembali", async () => {
+    const id = await mulai();
+    m.parse.mockRejectedValue(new Error("jaringan putus"));
+
+    const status = [];
+    for (let i = 0; i < 5; i++) status.push((await jawab(id, 1)).status);
+
+    expect(status).toEqual([502, 502, 502, 429, 429]);
+    expect(m.parse).toHaveBeenCalledTimes(4);
+    expect(db.tables.pemakaian).toHaveLength(1);
   });
 });
 
@@ -351,16 +403,16 @@ describe("POST /api/interview: kuota", () => {
     expect(res.status).toBe(502);
   });
 
-  it("batas belanja saat menjawab: 503 ramah, jawaban dihapus supaya bisa dikirim ulang", async () => {
+  it("batas belanja saat menjawab: 503 ramah, jawaban ditandai gagal dan bisa dikirim ulang", async () => {
     login(SINTA);
     claudeBalas({ pertanyaan: "P1" });
     const { session_id } = await (await mulai()).json();
 
     m.parse.mockRejectedValueOnce(batasBelanja400("You have reached your specified API usage limits."));
-    const res = await POST(req({ aksi: "jawab", session_id, jawaban: "J1" }));
+    const res = await POST(req({ aksi: "jawab", session_id, nomor: 1, jawaban: "J1" }));
     expect(res.status).toBe(503);
     expect((await res.json()).kode).toBe("AI_BATAS_BELANJA");
-    expect(db.tables.answers).toHaveLength(0);
+    expect(db.tables.answers[0]).toMatchObject({ status: "gagal", feedback: null });
   });
 
   it.each([

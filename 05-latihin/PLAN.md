@@ -26,7 +26,7 @@ Stack: Next.js (App Router) + TS + Tailwind, Supabase via `@supabase/ssr`, `@ant
 | `payments` | `id`, `user_id`, `harga int`, `mayar_invoice_id text unique`, `mayar_transaction_id text unique`, `link text`, `status text check in ('menunggu','lunas','kedaluwarsa')`, `lunas_at`, `created_at`; index `(user_id, status)` | SELECT own |
 
 - Setiap tabel diberi `enable row level security` di file yang sama.
-- Tidak ada tabel kredit dan tidak ada fungsi RPC.
+- Tidak ada tabel kredit. Dua fungsi RPC: `pakai_jatah` di `0002_pakai_jatah.sql` dan `klaim_jawaban` di `0003_klaim_jawaban.sql`.
 - **Sisa paket = 20 × jumlah `payments` lunas − jumlah `pemakaian` dengan `jenis='paket'`.**
 
 ## 2. Aturan kuota: `src/lib/jatah.ts`
@@ -43,12 +43,7 @@ export function cekJatah(h: Hitungan): HasilJatah
 ```
 Di file yang sama ada dua pembungkus I/O, keduanya menerima client Supabase sebagai parameter supaya mudah di-mock:
 - `ambilHitungan(db, userId)`: 3 query `count` (`head: true`). Pemakaian gratis dihitung berdasarkan `tanggal` hari ini dalam WIB.
-- `pakaiJatah(db, userId, sessionId)` menjalankan langkah berikut:
-  1. Ambil hitungan, lalu panggil `cekJatah`. Kalau tidak boleh, return `KUOTA_HABIS`.
-  2. Insert `pemakaian` dengan `jenis` hasil `cekJatah`.
-  3. **Hitung ulang** lalu panggil `cekJatah` versi "setelah insert" (`gratisHariIni ≤ 5` dan `paketTerpakai ≤ 20 × lunas`). Kalau terlampaui karena request paralel, hapus baris sendiri dan return `KUOTA_HABIS`.
-
-  Tanpa lock DB, request paralel di batas kuota bisa sama-sama ditolak. Kegagalannya ke arah aman: kuota tidak pernah terlampaui, dan user cukup klik ulang.
+- `pakaiJatah(db, userId, sessionId)` memanggil fungsi Postgres `pakai_jatah`. Fungsi itu mengunci per user (`pg_advisory_xact_lock`), mengecek jatah, lalu mencatat pemakaian dalam satu transaksi. Permintaan bersamaan jadi antre. Hanya `service_role` yang boleh memanggilnya.
 - `GET /api/kuota` memakai `ambilHitungan` + `cekJatah` untuk menampilkan sisa kuota di UI.
 
 ## 3. Route `/api/interview` (POST)
@@ -60,10 +55,10 @@ Body divalidasi zod, discriminated union `aksi`.
 3. AI membuat pertanyaan 1. Insert `sessions` lalu return `{session_id, nomor:1, pertanyaan}`.
    - Kalau AI gagal, `sessions` dan `pemakaian` untuk sesi itu dihapus (kuota dikembalikan).
 
-**`{aksi:"jawab", session_id, jawaban}`**
+**`{aksi:"jawab", session_id, nomor, jawaban}`**
 1. `getUser()`. Sesi harus `id + user_id + status='berjalan'`. Kalau tidak, balas 404.
 2. `trim()`, lalu tolak (400) kalau kosong atau `> 1500` karakter. Check constraint DB jadi lapis kedua.
-3. Insert `answers` untuk `nomor_aktif`. Karena ada `unique(session_id, nomor)`, submit ganda tidak memanggil AI dua kali.
+3. Panggil `klaim_jawaban`. Fungsi itu mengunci baris sesi, mengecek pemilik, dan mencocokkan `nomor` dengan `nomor_aktif`. Hanya hasil `boleh` yang lanjut ke AI. Kiriman ulang dibalas 409. Kalau AI gagal, nomor itu boleh dicoba ulang dua kali, lalu 429.
 4. AI menerima konteks dari DB, bukan dari client.
    - Nomor 1–4: output `{feedback, pertanyaan_berikut}`. Update `answers.feedback` dan sesi `nomor_aktif+1`.
    - Nomor 5: output `{feedback, ringkasan}` dan sesi jadi `status='selesai'`.
@@ -75,7 +70,7 @@ Body divalidasi zod, discriminated union `aksi`.
 - System prompt statis diberi `cache_control`.
 - Cek `stop_reason` sebelum parse.
 
-Satu sesi maksimal 6 panggilan AI.
+Satu sesi memakai 6 panggilan AI. Batas terburuknya 16: satu pertanyaan awal, ditambah 5 nomor dengan 3 percobaan. SDK masih bisa mengulang satu kali per panggilan (`maxRetries: 1`).
 
 ## 4. `POST /api/mayar/invoice`
 1. `getUser()`. Body `{nama, mobile}`, karena Mayar V2 mewajibkan `name/email/mobile`. Email diambil dari `user.email`.
@@ -150,9 +145,8 @@ tests/jatah.test.ts                                # vitest
   - 5 gratis + 1 lunas + 0/19/20 paket terpakai.
   - 2 lunas (sisa 40).
   - Gratis masih ada dan paket ada: harus pilih gratis.
-  - Versi "setelah insert" untuk deteksi request paralel.
 - **RLS** dengan JWT Sinta (publishable key): insert ke keempat tabel ditolak, dan select hanya mengembalikan baris Sinta.
-- **Kuota end-to-end**: sesi gratis ke-6 dibalas 402. 6 request paralel tidak membuat lebih dari 5 baris gratis hari ini.
+- **Kuota end-to-end**: sesi gratis ke-6 dibalas 402. Dengan sisa satu jatah, `scripts/tes-jatah.mjs` mengirim 10 permintaan bersamaan dan tepat satu yang lolos.
 - **Jawaban**: 1.501 karakter dibalas 400, jawaban ke-6 ditolak. Alur 5 pertanyaan berjalan sampai ringkasan.
 - **Mayar sandbox**:
   - Bayar, webhook masuk, payment jadi lunas, dan `/api/kuota` menampilkan sisa paket 20.

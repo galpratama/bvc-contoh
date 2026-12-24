@@ -15,7 +15,13 @@ npm test                     # Vitest (Claude & Mayar memakai tiruan, tanpa pang
 npm run build
 ```
 
-Migration database: jalankan `supabase/migrations/0001_init.sql` di Supabase SQL Editor.
+Migration database: jalankan `supabase/migrations/0001_init.sql`, `0002_pakai_jatah.sql`, lalu `0003_klaim_jawaban.sql`, di Supabase SQL Editor.
+
+Tes jatah dan batas panggilan AI dengan permintaan bersamaan (memakai project Supabase latihan, user tesnya dihapus lagi):
+
+```bash
+node --env-file=.env.local scripts/tes-jatah.mjs
+```
 
 Variabel lingkungan: lihat `.env.example`. Hanya `NEXT_PUBLIC_SUPABASE_URL` dan
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` yang boleh berawalan `NEXT_PUBLIC_`; semua key lain

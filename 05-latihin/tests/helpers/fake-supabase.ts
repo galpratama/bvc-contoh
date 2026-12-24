@@ -3,6 +3,8 @@
 // eq, in, order, single, maybeSingle, dan select(..., { count: "exact", head: true }). Constraint unique(session_id, nomor) di answers
 // ditiru supaya perilaku submit ganda bisa dites.
 
+import { cekJatah, tanggalWIB } from "@/lib/jatah";
+
 type Row = Record<string, unknown>;
 type Hasil = {
   data: unknown;
@@ -18,7 +20,7 @@ const DEFAULT: Record<string, () => Row> = {
     ringkasan: null,
     created_at: new Date().toISOString(),
   }),
-  answers: () => ({ feedback: null, created_at: new Date().toISOString() }),
+  answers: () => ({ feedback: null, status: "selesai", percobaan: 1, created_at: new Date().toISOString() }),
 };
 
 class Query implements PromiseLike<Hasil> {
@@ -139,11 +141,64 @@ class Query implements PromiseLike<Hasil> {
   }
 }
 
+function pakaiJatahTiruan(
+  tables: Record<string, Row[]>,
+  { p_user, p_session }: { p_user: string; p_session: string },
+) {
+  const tanggal = tanggalWIB();
+  const milikUser = tables.pemakaian.filter((p) => p.user_id === p_user);
+  const { jenis } = cekJatah({
+    gratisHariIni: milikUser.filter((p) => p.jenis === "gratis" && p.tanggal === tanggal).length,
+    paymentsLunas: tables.payments.filter((p) => p.user_id === p_user && p.status === "lunas").length,
+    paketTerpakai: milikUser.filter((p) => p.jenis === "paket").length,
+  });
+  if (!jenis) return "habis";
+  tables.pemakaian.push({ id: crypto.randomUUID(), user_id: p_user, session_id: p_session, jenis, tanggal });
+  return jenis;
+}
+
+type ArgKlaim = { p_user: string; p_session: string; p_nomor: number; p_jawaban: string };
+
+function klaimJawabanTiruan(tables: Record<string, Row[]>, a: ArgKlaim) {
+  const sesi = tables.sessions.find((s) => s.id === a.p_session && s.user_id === a.p_user);
+  if (!sesi || !tables.pemakaian.some((p) => p.session_id === a.p_session)) return "tidak_ada";
+  if (sesi.status !== "berjalan" || !sesi.pertanyaan_aktif || a.p_nomor !== sesi.nomor_aktif) {
+    return "sudah_dijawab";
+  }
+  const lama = tables.answers.find((j) => j.session_id === a.p_session && j.nomor === a.p_nomor);
+  if (!lama) {
+    tables.answers.push({
+      id: crypto.randomUUID(),
+      session_id: a.p_session,
+      user_id: a.p_user,
+      nomor: a.p_nomor,
+      pertanyaan: sesi.pertanyaan_aktif,
+      jawaban: a.p_jawaban,
+      feedback: null,
+      status: "diproses",
+      percobaan: 1,
+    });
+    return "boleh";
+  }
+  if (lama.status !== "gagal") return "sudah_dijawab";
+  if ((lama.percobaan as number) >= 3) return "percobaan_habis";
+  Object.assign(lama, {
+    jawaban: a.p_jawaban,
+    status: "diproses",
+    percobaan: (lama.percobaan as number) + 1,
+  });
+  return "boleh";
+}
+
 export function buatFakeDb() {
   const tables: Record<string, Row[]> = { sessions: [], answers: [], pemakaian: [], payments: [] };
   return {
     tables,
     from: (table: string) => new Query(tables, table),
+    rpc: async (nama: "pakai_jatah" | "klaim_jawaban", args: ArgKlaim) => ({
+      data: nama === "pakai_jatah" ? pakaiJatahTiruan(tables, args) : klaimJawabanTiruan(tables, args),
+      error: null,
+    }),
   };
 }
 

@@ -8,16 +8,17 @@ import { kembalikanJatah, pakaiJatah } from "@/lib/jatah";
 
 // POST /api/interview
 //   { aksi: "mulai", posisi }              -> cek kuota, lalu pertanyaan 1
-//   { aksi: "jawab", session_id, jawaban } -> feedback + pertanyaan berikut, atau ringkasan di jawaban ke-5
+//   { aksi: "jawab", session_id, nomor, jawaban } -> feedback + pertanyaan berikut, atau ringkasan di jawaban ke-5
 //
 // User diverifikasi dari cookie sesi (publishable key). Penulisan ke DB memakai
 // secret key karena RLS hanya mengizinkan user membaca; user_id selalu diambil
 // dari sesi login, tidak pernah dari body.
 // Kuota dipotong sekali per sesi, saat "mulai", sebelum AI dipanggil (src/lib/jatah.ts).
+// Di dalam sesi, klaim_jawaban (0003_klaim_jawaban.sql) mengizinkan satu panggilan AI per nomor.
 
 const Body = z.discriminatedUnion("aksi", [
   z.object({ aksi: z.literal("mulai"), posisi: z.enum(DAFTAR_POSISI) }),
-  z.object({ aksi: z.literal("jawab"), session_id: z.uuid(), jawaban: z.string() }),
+  z.object({ aksi: z.literal("jawab"), session_id: z.uuid(), nomor: z.int(), jawaban: z.string() }),
 ]);
 
 function balas(status: number, body: Record<string, unknown>) {
@@ -183,35 +184,45 @@ export async function POST(request: Request) {
     return balas(409, { kode: "SESI_SELESAI", error: "Sesi ini sudah selesai." });
   }
 
-  const nomor: number = sesi.nomor_aktif;
+  const nomor = body.nomor;
   const pertanyaan: string = sesi.pertanyaan_aktif;
 
-  const { data: riwayat, error: errRiwayat } = await db
-    .from("answers")
-    .select("nomor, pertanyaan, jawaban, feedback")
-    .eq("session_id", sesi.id)
-    .order("nomor", { ascending: true });
-  if (errRiwayat) {
-    console.error("[interview] gagal membaca riwayat:", errRiwayat);
-    return balas(500, { kode: "DB", error: "Gagal membaca riwayat." });
-  }
-
-  // Simpan jawaban dulu: unique(session_id, nomor) mencegah submit ganda memanggil AI dua kali.
-  const { data: answer, error: errInsert } = await db
-    .from("answers")
-    .insert({ session_id: sesi.id, user_id: userId, nomor, pertanyaan, jawaban: body.jawaban })
-    .select("id")
-    .single();
-  if (errInsert || !answer) {
-    if (errInsert?.code === "23505") {
-      return balas(409, { kode: "SUDAH_DIJAWAB", error: "Pertanyaan ini sudah dijawab." });
-    }
-    console.error("[interview] gagal menyimpan jawaban:", errInsert);
+  const { data: klaim, error: errKlaim } = await db.rpc("klaim_jawaban", {
+    p_user: userId,
+    p_session: sesi.id,
+    p_nomor: nomor,
+    p_jawaban: body.jawaban,
+  });
+  if (errKlaim) {
+    console.error("[interview] gagal mengklaim jawaban:", errKlaim);
     return balas(500, { kode: "DB", error: "Gagal menyimpan jawaban." });
   }
+  if (klaim === "tidak_ada") {
+    return balas(404, { kode: "SESI_TIDAK_ADA", error: "Sesi tidak ditemukan." });
+  }
+  if (klaim === "percobaan_habis") {
+    return balas(429, {
+      kode: "PERCOBAAN_HABIS",
+      error: "AI sudah tiga kali gagal menilai jawaban ini. Mulai sesi baru, ya.",
+    });
+  }
+  if (klaim !== "boleh") {
+    return balas(409, { kode: "SUDAH_DIJAWAB", error: "Pertanyaan ini sudah dijawab." });
+  }
+
+  const ubahJawaban = (isi: { status: "selesai" | "gagal"; feedback?: string }) =>
+    db.from("answers").update(isi).eq("session_id", sesi.id).eq("nomor", nomor).eq("status", "diproses");
 
   let hasil;
   try {
+    const { data: riwayat, error: errRiwayat } = await db
+      .from("answers")
+      .select("nomor, pertanyaan, jawaban, feedback")
+      .eq("session_id", sesi.id)
+      .eq("status", "selesai")
+      .order("nomor", { ascending: true });
+    if (errRiwayat) throw new Error(`Gagal membaca riwayat: ${errRiwayat.message}`);
+
     hasil = await nilaiJawaban(ai, {
       posisi: sesi.posisi,
       nomor,
@@ -220,12 +231,11 @@ export async function POST(request: Request) {
       riwayat: (riwayat ?? []) as RiwayatJawaban[],
     });
   } catch (e) {
-    // Hapus jawaban supaya user bisa mengirim ulang.
-    await db.from("answers").delete().eq("id", answer.id);
+    await ubahJawaban({ status: "gagal" });
     return gagalAi(e);
   }
 
-  await db.from("answers").update({ feedback: hasil.feedback }).eq("id", answer.id);
+  await ubahJawaban({ status: "selesai", feedback: hasil.feedback });
 
   if (!hasil.selesai) {
     await db
